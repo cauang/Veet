@@ -1,11 +1,15 @@
 {
 	"id": "ziguezague",
-	"nome": "Zigue-zague",
+	"nome": "Coceira em zigue-zague",
+	"significado": "Prurido / carrapatos ou alergia",
+	"efeito_caixa": "",
+	"efeito_shader": "",
 	"duracao": 10.0,
 	"emissoes": [
 		{
 			"tipo": "queda",
-			"intervalo": 0.75,
+			"estilo": "coceira",
+			"intervalo": 0.7,
 			"intervalo_variacao": 0.2,
 			"velocidade": 165.0,
 			"velocidade_variacao": 20.0,

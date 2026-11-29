@@ -1,0 +1,31 @@
+{
+	"id": "calor_febre",
+	"nome": "Ondas de febre",
+	"significado": "Febre / infecção ativa",
+	"efeito_caixa": "",
+	"efeito_shader": "febre",
+	"duracao": 10.0,
+	"emissoes": [
+		{
+			"tipo": "queda",
+			"estilo": "calor",
+			"intervalo": 0.68,
+			"intervalo_variacao": 0.2,
+			"velocidade": 160.0,
+			"velocidade_variacao": 25.0,
+			"posicao": [0.1, 0.9],
+			"oscilacao": 18.0,
+			"frequencia": 4.5
+		},
+		{
+			"tipo": "espiral",
+			"estilo": "calor",
+			"intervalo": 1.6,
+			"intervalo_variacao": 0.2,
+			"velocidade": 135.0,
+			"origem": [0.5, 0.15],
+			"bracos": 3,
+			"passo_angulo": 0.55
+		}
+	]
+}

@@ -1,0 +1,31 @@
+{
+	"id": "bolinhas_racao",
+	"nome": "Tigela rejeitada",
+	"significado": "Perda de apetite",
+	"efeito_caixa": "",
+	"efeito_shader": "",
+	"duracao": 10.0,
+	"emissoes": [
+		{
+			"tipo": "reta",
+			"estilo": "racao",
+			"intervalo": 0.65,
+			"intervalo_variacao": 0.18,
+			"velocidade": 195.0,
+			"velocidade_variacao": 30.0,
+			"posicao": [0.12, 0.88],
+			"lado": "alternar",
+			"oscilacao": 0.0,
+			"frequencia": 0.0
+		},
+		{
+			"tipo": "queda",
+			"estilo": "racao",
+			"intervalo": 1.15,
+			"intervalo_variacao": 0.25,
+			"velocidade": 170.0,
+			"velocidade_variacao": 20.0,
+			"posicao": [0.15, 0.85]
+		}
+	]
+}
