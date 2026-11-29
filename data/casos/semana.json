@@ -1,0 +1,37 @@
+{
+	"versao": 1,
+	"titulo": "Plantão Veterinário UNIFOR",
+	"ferramentas_iniciais": [
+		"estetoscopio",
+		"termometro"
+	],
+	"dias": [
+		{
+			"id": "segunda",
+			"ordem": 1,
+			"nome": "Segunda-feira",
+			"tema": "O Ritmo do Campus",
+			"periodo": "manha",
+			"introducao": "res://data/dialogos/introducao.json",
+			"casos": [
+				"fibonacci",
+				"tigre"
+			],
+			"desbloqueia_ferramentas": [
+				"lanterna_clinica"
+			]
+		},
+		{
+			"id": "sexta",
+			"ordem": 2,
+			"nome": "Sexta-feira",
+			"tema": "A Moradora Ilustre",
+			"periodo": "tarde",
+			"introducao": "",
+			"casos": [
+				"capi"
+			],
+			"desbloqueia_ferramentas": []
+		}
+	]
+}

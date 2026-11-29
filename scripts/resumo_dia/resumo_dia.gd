@@ -8,7 +8,7 @@ extends Control
 const COR_NORMAL := Color(0.89, 0.8, 0.64)
 const COR_SEL := Color(0.949, 0.839, 0.459)
 const CORES_NOTA := {"S": Color(0.949, 0.839, 0.459), "A": Color(0.659, 0.835, 0.729),
-		"B": Color(0.62, 0.77, 0.88), "C": Color(0.91, 0.71, 0.72)}
+		"B": Color(0.62, 0.77, 0.88), "C": Color(0.91, 0.71, 0.72), "D": Color(0.851, 0.424, 0.424)}
 
 @onready var caso: Label = %Caso
 @onready var nota: Label = %Nota
@@ -28,6 +28,8 @@ var _audio: Node
 func _ready() -> void:
 	_audio = get_node_or_null("/root/GerenciadorAudio")
 	var d: Dictionary = GerenciadorCenas.dados_partida
+	if d.is_empty():
+		d = GerenciadorProgresso.ultimo_resultado()
 
 	caso.text = "Caso: %s%s" % [d.get("paciente", "-"), "  (tutor: %s)" % d["tutor"] if d.get("tutor", "") != "" else ""]
 	var letra := String(d.get("nota", "-"))
@@ -37,6 +39,11 @@ func _ready() -> void:
 	pistas.text = "Pistas coletadas: %s" % d.get("pistas", "-")
 	erros.text = "Erros clínicos: %s" % d.get("erros", "-")
 	estresse.text = "Estresse final: %s/10" % d.get("estresse", "-")
+
+	if GerenciadorCenas.em_fluxo() and GerenciadorProgresso.tem_proximo_dia():
+		btn_novamente.text = "PRÓXIMO DIA"
+	else:
+		btn_novamente.text = "JOGAR DE NOVO"
 
 	_botoes = [btn_novamente, btn_menu]
 	btn_novamente.pressed.connect(_ativar.bind(0))
@@ -93,6 +100,12 @@ func _ativar(i: int) -> void:
 	if _audio != null:
 		_audio.call("confirmar")
 	if i == 0:
-		GerenciadorCenas.iniciar_jogo()
+		if GerenciadorCenas.em_fluxo() and GerenciadorProgresso.tem_proximo_dia():
+			GerenciadorCenas.avancar()
+		else:
+			GerenciadorCenas.iniciar_jogo()
 	else:
-		GerenciadorCenas.voltar_ao_menu()
+		if GerenciadorCenas.em_fluxo() and not GerenciadorProgresso.tem_proximo_dia():
+			GerenciadorCenas.avancar()
+		else:
+			GerenciadorCenas.voltar_ao_menu()

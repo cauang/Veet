@@ -225,6 +225,60 @@ mouse_filter = 2
 texture = ExtResource("tex_8")
 expand_mode = 1
 
+[node name="BtnContinuar" type="TextureButton" parent="." unique_id=1987654321]
+unique_name_in_owner = true
+visible = false
+texture_filter = 2
+layout_mode = 0
+offset_left = 466.6
+offset_top = 336.0
+offset_right = 812.6
+offset_bottom = 422.0
+texture_normal = ExtResource("tex_9")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="BtnContinuarSel" type="TextureRect" parent="BtnContinuar" unique_id=1987654322]
+modulate = Color(1, 1, 1, 0)
+texture_filter = 2
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("tex_10")
+expand_mode = 1
+
+[node name="BtnContinuarTexto" type="Label" parent="BtnContinuar" unique_id=1987654323]
+layout_mode = 0
+offset_top = 8.0
+offset_right = 346.0
+offset_bottom = 54.0
+theme_override_colors/font_color = Color(1, 0.953, 0.839, 1)
+theme_override_colors/font_shadow_color = Color(0.227, 0.141, 0.082, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("fonte")
+theme_override_font_sizes/font_size = 24
+text = "CONTINUAR"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnContinuarSub" type="Label" parent="BtnContinuar" unique_id=1987654324]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 52.0
+offset_right = 334.0
+offset_bottom = 74.0
+theme_override_colors/font_color = Color(0.949, 0.839, 0.459, 0.95)
+theme_override_colors/font_shadow_color = Color(0.227, 0.141, 0.082, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("fonte")
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="BtnJogar" type="TextureButton" parent="." unique_id=157855209]
 unique_name_in_owner = true
 texture_filter = 2

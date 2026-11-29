@@ -32,7 +32,12 @@ func _ready() -> void:
 	await get_tree().create_timer(0.7).timeout
 	await euler.andar_ate(960.0, 230.0)
 	euler.virado_para_esquerda = true
-	caixa.tocar_arquivo(DIALOGO)
+	var caminho := DIALOGO
+	if GerenciadorCenas.em_fluxo():
+		var candidato := "res://data/dialogos/triagem_%s.json" % GerenciadorProgresso.caso_atual_id()
+		if FileAccess.file_exists(candidato):
+			caminho = candidato
+	caixa.tocar_arquivo(caminho)
 
 
 func _unhandled_input(evento: InputEvent) -> void:

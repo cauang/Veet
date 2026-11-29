@@ -69,6 +69,8 @@ var _estilo_sel: StyleBoxFlat
 
 func _ready() -> void:
 	_audio = get_node_or_null("/root/GerenciadorAudio")
+	if GerenciadorCenas.em_fluxo():
+		paciente_id = GerenciadorProgresso.caso_atual_id()
 	caso = _carregar_caso()
 	if caso.is_empty():
 		push_error("Batalha: caso '%s' nao encontrado em data/batalha/" % paciente_id)
@@ -480,7 +482,7 @@ func _guardar_resultado() -> void:
 		nota = "A"
 	elif pontos >= 55:
 		nota = "B"
-	GerenciadorCenas.dados_partida = {
+	var resultado := {
 		"paciente": caso.get("nome", paciente_id),
 		"tutor": caso.get("tutor", ""),
 		"paciente_id": paciente_id,
@@ -492,6 +494,10 @@ func _guardar_resultado() -> void:
 		"vinculo_max": vinculo_max,
 		"estresse": estresse,
 	}
+	resultado["nota"] = GerenciadorProgresso.calcular_nota(resultado)
+	GerenciadorCenas.dados_partida = resultado
+	if GerenciadorCenas.em_fluxo():
+		GerenciadorProgresso.registrar_resultado_caso(resultado)
 
 
 # ------------------------------------------------------------------ texto

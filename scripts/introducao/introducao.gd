@@ -29,7 +29,10 @@ func _ready() -> void:
 	await get_tree().create_timer(0.7).timeout
 	await helena.andar_ate(880.0, 230.0)
 	helena.virado_para_esquerda = true
-	caixa.tocar_arquivo(DIALOGO)
+	var caminho := GerenciadorProgresso.introducao_do_dia_atual() if GerenciadorCenas.em_fluxo() else DIALOGO
+	if caminho == "" or not FileAccess.file_exists(caminho):
+		caminho = DIALOGO
+	caixa.tocar_arquivo(caminho)
 
 
 func _unhandled_input(evento: InputEvent) -> void:
