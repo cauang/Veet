@@ -22,7 +22,7 @@ const COR_MENTA := Color(0.659, 0.835, 0.729, 1.0)       # #A8D5BA destaque
 const COR_FOLHA := Color(0.435, 0.635, 0.529, 1.0)       # #6FA287 verde folha
 const COR_ALERTA := Color(0.851, 0.424, 0.424, 1.0)      # #D96C6C aviso
 const COR_AMARELO := Color(0.949, 0.839, 0.459, 1.0)     # #F2D675 carimbo
-const COR_DESCARTADA := Color(0.55, 0.5, 0.45, 0.75)
+const COR_DESCARTADA := Color(0.55, 0.5, 0.45, 0.85)
 
 var _caso: Dictionary = {}
 var _pistas: Array[String] = []
@@ -49,6 +49,7 @@ var _prancheta: PanelContainer
 
 func _ready() -> void:
 	visible = false
+	z_index = 100
 	_audio = get_node_or_null("/root/GerenciadorAudio")
 	_construir_interface()
 
@@ -112,25 +113,27 @@ func fechar() -> void:
 
 func _construir_interface() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var fundo := ColorRect.new()
 	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fundo.color = Color(0.08, 0.06, 0.05, 0.72)
+	fundo.color = Color(0.08, 0.06, 0.05, 0.78)
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER_ESMAECIDO
 	fundo.material = mat
 	add_child(fundo)
 
-	# Moldura de madeira externa da prancheta.
+	# Moldura de madeira externa da prancheta (area ampla e com margem segura).
 	_prancheta = PanelContainer.new()
 	_prancheta.anchor_left = 0.5
 	_prancheta.anchor_top = 0.5
 	_prancheta.anchor_right = 0.5
 	_prancheta.anchor_bottom = 0.5
-	_prancheta.offset_left = -540.0
-	_prancheta.offset_top = -315.0
-	_prancheta.offset_right = 540.0
-	_prancheta.offset_bottom = 315.0
+	_prancheta.offset_left = -580.0
+	_prancheta.offset_top = -326.0
+	_prancheta.offset_right = 580.0
+	_prancheta.offset_bottom = 326.0
+	_prancheta.clip_contents = true
 	var estilo_madeira := StyleBoxFlat.new()
 	estilo_madeira.bg_color = COR_MADEIRA
 	estilo_madeira.border_color = COR_MARROM
@@ -145,6 +148,9 @@ func _construir_interface() -> void:
 
 	# Folha de papel creme.
 	var folha := PanelContainer.new()
+	folha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	folha.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	folha.clip_contents = true
 	var estilo_folha := StyleBoxFlat.new()
 	estilo_folha.bg_color = COR_PAPEL
 	estilo_folha.border_color = COR_MARROM
@@ -157,59 +163,62 @@ func _construir_interface() -> void:
 	_prancheta.add_child(folha)
 
 	var raiz := VBoxContainer.new()
-	raiz.add_theme_constant_override("separation", 14)
+	raiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	raiz.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	raiz.add_theme_constant_override("separation", 12)
 	folha.add_child(raiz)
 
-	# Cabecalho
-	var topo := HBoxContainer.new()
-	topo.add_theme_constant_override("separation", 12)
-	raiz.add_child(topo)
+	# Cabecalho em 2 linhas limpas (zero sobreposicao entre titulo, status e botao).
+	var linha_topo_1 := HBoxContainer.new()
+	linha_topo_1.add_theme_constant_override("separation", 16)
+	raiz.add_child(linha_topo_1)
 
-	var col_titulo := VBoxContainer.new()
-	col_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col_titulo.add_theme_constant_override("separation", 6)
-	topo.add_child(col_titulo)
+	_lbl_titulo = _criar_label("PRONTUÁRIO CLÍNICO", 15, COR_MARROM)
+	_lbl_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	linha_topo_1.add_child(_lbl_titulo)
 
-	_lbl_titulo = _criar_label("PRONTUÁRIO CLÍNICO", 16, COR_MARROM)
-	col_titulo.add_child(_lbl_titulo)
-
-	_lbl_subtitulo = _criar_label("", 10, Color(0.36, 0.29, 0.23))
-	col_titulo.add_child(_lbl_subtitulo)
-
-	_lbl_carimbo = _criar_label("EM INVESTIGAÇÃO", 10, COR_FOLHA)
-	_lbl_carimbo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	topo.add_child(_lbl_carimbo)
-
-	_btn_fechar = _criar_botao("FECHAR [TAB]", COR_MARROM, COR_PAPEL)
-	_btn_fechar.custom_minimum_size = Vector2(150, 36)
+	_btn_fechar = _criar_botao("FECHAR [TAB]", COR_MARROM, COR_PAPEL, 9)
+	_btn_fechar.custom_minimum_size = Vector2(158, 34)
+	_btn_fechar.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_btn_fechar.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_btn_fechar.pressed.connect(fechar)
-	topo.add_child(_btn_fechar)
+	linha_topo_1.add_child(_btn_fechar)
+
+	var linha_topo_2 := HBoxContainer.new()
+	linha_topo_2.add_theme_constant_override("separation", 16)
+	raiz.add_child(linha_topo_2)
+
+	_lbl_subtitulo = _criar_label("", 9, Color(0.36, 0.29, 0.23))
+	_lbl_subtitulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	linha_topo_2.add_child(_lbl_subtitulo)
+
+	_lbl_carimbo = _criar_label("[EM INVESTIGAÇÃO]", 9, COR_FOLHA)
+	_lbl_carimbo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_carimbo.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lbl_carimbo.size_flags_horizontal = Control.SIZE_SHRINK_END
+	linha_topo_2.add_child(_lbl_carimbo)
 
 	var sep := ColorRect.new()
 	sep.custom_minimum_size = Vector2(0, 3)
 	sep.color = COR_MARROM
 	raiz.add_child(sep)
 
-	# Corpo em 2 colunas
+	# Corpo em 2 colunas com ScrollContainer travado na horizontal (wrap correto).
 	var corpo := HBoxContainer.new()
+	corpo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	corpo.add_theme_constant_override("separation", 20)
+	corpo.add_theme_constant_override("separation", 18)
 	raiz.add_child(corpo)
 
-	# Coluna esquerda: Pistas + Diario de Padroes
-	var scroll_esq := ScrollContainer.new()
-	scroll_esq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_esq.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Coluna esquerda (44%): Pistas + Diario de Padroes
+	var scroll_esq := _criar_scroll(0.88)
 	corpo.add_child(scroll_esq)
 
-	var col_esq := VBoxContainer.new()
-	col_esq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col_esq.add_theme_constant_override("separation", 12)
-	scroll_esq.add_child(col_esq)
-
-	col_esq.add_child(_criar_label("PISTAS CLÍNICAS", 12, COR_FOLHA))
+	var col_esq := _criar_coluna_scroll(scroll_esq)
+	col_esq.add_child(_criar_label("PISTAS CLÍNICAS", 11, COR_FOLHA))
 	_lbl_pistas = VBoxContainer.new()
-	_lbl_pistas.add_theme_constant_override("separation", 8)
+	_lbl_pistas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_pistas.add_theme_constant_override("separation", 10)
 	col_esq.add_child(_lbl_pistas)
 
 	var sep_esq := ColorRect.new()
@@ -217,9 +226,10 @@ func _construir_interface() -> void:
 	sep_esq.color = Color(0.72, 0.62, 0.5, 0.7)
 	col_esq.add_child(sep_esq)
 
-	col_esq.add_child(_criar_label("DIÁRIO DE SINTOMAS (ESQUIVA)", 12, COR_FOLHA))
+	col_esq.add_child(_criar_label("DIÁRIO DE SINTOMAS", 11, COR_FOLHA))
 	_lbl_padroes = VBoxContainer.new()
-	_lbl_padroes.add_theme_constant_override("separation", 8)
+	_lbl_padroes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_padroes.add_theme_constant_override("separation", 10)
 	col_esq.add_child(_lbl_padroes)
 
 	# Divisor vertical
@@ -228,23 +238,17 @@ func _construir_interface() -> void:
 	div_v.color = Color(0.72, 0.62, 0.5, 0.8)
 	corpo.add_child(div_v)
 
-	# Coluna direita: Diagnostico + Tratamento
-	var scroll_dir := ScrollContainer.new()
-	scroll_dir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_dir.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Coluna direita (56%): Diagnostico + Tratamento
+	var scroll_dir := _criar_scroll(1.12)
 	corpo.add_child(scroll_dir)
 
-	var col_dir := VBoxContainer.new()
-	col_dir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col_dir.add_theme_constant_override("separation", 12)
-	scroll_dir.add_child(col_dir)
-
-	col_dir.add_child(_criar_label("HIPÓTESES E DIAGNÓSTICO", 12, COR_MARROM))
+	var col_dir := _criar_coluna_scroll(scroll_dir)
+	col_dir.add_child(_criar_label("HIPÓTESES E DIAGNÓSTICO", 11, COR_MARROM))
 	_lbl_aviso_diag = _criar_label("", 9, COR_ALERTA)
-	_lbl_aviso_diag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col_dir.add_child(_lbl_aviso_diag)
 
 	_box_diagnostico = VBoxContainer.new()
+	_box_diagnostico.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box_diagnostico.add_theme_constant_override("separation", 8)
 	col_dir.add_child(_box_diagnostico)
 
@@ -253,14 +257,38 @@ func _construir_interface() -> void:
 	sep_dir.color = Color(0.72, 0.62, 0.5, 0.7)
 	col_dir.add_child(sep_dir)
 
-	col_dir.add_child(_criar_label("PLANO DE TRATAMENTO", 12, COR_MARROM))
+	col_dir.add_child(_criar_label("PLANO DE TRATAMENTO", 11, COR_MARROM))
 	_lbl_aviso_trat = _criar_label("", 9, COR_ALERTA)
-	_lbl_aviso_trat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col_dir.add_child(_lbl_aviso_trat)
 
 	_box_tratamento = VBoxContainer.new()
+	_box_tratamento.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box_tratamento.add_theme_constant_override("separation", 8)
 	col_dir.add_child(_box_tratamento)
+
+
+func _criar_scroll(proporcao: float) -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.size_flags_stretch_ratio = proporcao
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	return sc
+
+
+func _criar_coluna_scroll(sc: ScrollContainer) -> VBoxContainer:
+	var margem := MarginContainer.new()
+	margem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margem.add_theme_constant_override("margin_right", 10)
+	margem.add_theme_constant_override("margin_bottom", 8)
+	sc.add_child(margem)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 12)
+	margem.add_child(col)
+	return col
 
 
 func _atualizar_conteudo() -> void:
@@ -280,17 +308,15 @@ func _atualizar_conteudo() -> void:
 	# Pistas clinicas
 	_limpar(_lbl_pistas)
 	if _pistas.is_empty():
-		_lbl_pistas.add_child(_criar_label("• Nenhuma pista registrada ainda.\n  Use ANALISAR ou FERRAMENTA.", 10, COR_DESCARTADA))
+		_lbl_pistas.add_child(_criar_label("• Nenhuma pista registrada ainda. Use EXAMINAR ou FERRAMENTA.", 9, COR_DESCARTADA))
 	else:
 		for pista in _pistas:
-			var l := _criar_label("✓ " + pista, 10, COR_MARROM)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_lbl_pistas.add_child(l)
+			_lbl_pistas.add_child(_criar_label("✓ " + pista, 9, COR_MARROM))
 
 	# Diario de padroes de esquiva
 	_limpar(_lbl_padroes)
 	if _diario_padroes.is_empty():
-		_lbl_padroes.add_child(_criar_label("• Sobreviva a uma fase de esquiva\n  para registrar o padrão do sintoma.", 10, COR_DESCARTADA))
+		_lbl_padroes.add_child(_criar_label("• Sobreviva a uma esquiva para registrar o padrão do sintoma.", 9, COR_DESCARTADA))
 	else:
 		for entry in _diario_padroes:
 			var nome_p := String(entry.get("nome", ""))
@@ -298,23 +324,21 @@ func _atualizar_conteudo() -> void:
 			var texto_item := "• %s" % nome_p
 			if sig != "":
 				texto_item += " — " + sig
-			var l := _criar_label(texto_item, 10, COR_MARROM)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_lbl_padroes.add_child(l)
+			_lbl_padroes.add_child(_criar_label(texto_item, 9, COR_MARROM))
 
 	# Hipoteses / Diagnostico
 	_limpar(_box_diagnostico)
 	var pode_diagnosticar := _pistas.size() >= _requer_pistas
 	if _diagnostico_confirmado:
-		_lbl_aviso_diag.text = "Diagnóstico já confirmado. Escolha o tratamento abaixo."
+		_lbl_aviso_diag.text = "Diagnóstico confirmado. Selecione o tratamento abaixo."
 		_lbl_aviso_diag.add_theme_color_override("font_color", COR_FOLHA)
 	elif not pode_diagnosticar:
-		_lbl_aviso_diag.text = "Colete pelo menos %d pistas (%d/%d) para confirmar o diagnóstico." % [
+		_lbl_aviso_diag.text = "Colete pelo menos %d pistas (%d/%d) para confirmar." % [
 			_requer_pistas, _pistas.size(), _requer_pistas
 		]
 		_lbl_aviso_diag.add_theme_color_override("font_color", COR_ALERTA)
 	else:
-		_lbl_aviso_diag.text = "Você pode descartar hipóteses ou confirmar o diagnóstico final."
+		_lbl_aviso_diag.text = "Clique na hipótese para confirmar, ou em [X] para descartar."
 		_lbl_aviso_diag.add_theme_color_override("font_color", Color(0.36, 0.29, 0.23))
 
 	var opcoes_diag: Array = _caso.get("acoes", {}).get("diagnostico", {}).get("opcoes", [])
@@ -324,12 +348,15 @@ func _atualizar_conteudo() -> void:
 		var op_id := String(op.get("id", ""))
 		var descartada := bool(_descartadas.get(op_id, false))
 		var linha := HBoxContainer.new()
+		linha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_theme_constant_override("separation", 8)
 
+		var prefixo := "✓ " if _diagnostico_id == op_id else ("(descartada) " if descartada else "")
 		var btn_conf := _criar_botao(
-			("✓ " if _diagnostico_id == op_id else "") + String(op.get("rotulo", "")),
+			prefixo + String(op.get("rotulo", "")),
 			COR_MENTA if _diagnostico_id == op_id else (Color(0.86, 0.82, 0.75) if descartada else Color(0.99, 0.97, 0.92)),
-			COR_DESCARTADA if descartada else COR_MARROM
+			COR_DESCARTADA if descartada else COR_MARROM,
+			9
 		)
 		btn_conf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn_conf.disabled = not pode_diagnosticar or _diagnostico_confirmado or descartada
@@ -337,8 +364,12 @@ func _atualizar_conteudo() -> void:
 		linha.add_child(btn_conf)
 
 		if not _diagnostico_confirmado:
-			var btn_desc := _criar_botao("REATIVAR" if descartada else "DESCARTAR", COR_PAPEL, COR_MARROM)
-			btn_desc.custom_minimum_size = Vector2(108, 34)
+			var btn_desc := _criar_botao("↩" if descartada else "X", COR_PAPEL, COR_MARROM, 9)
+			btn_desc.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			btn_desc.tooltip_text = "Reativar hipótese" if descartada else "Descartar hipótese"
+			btn_desc.custom_minimum_size = Vector2(40, 34)
+			btn_desc.size_flags_horizontal = Control.SIZE_SHRINK_END
+			btn_desc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			btn_desc.pressed.connect(_alternar_descarte.bind(op_id))
 			linha.add_child(btn_desc)
 
@@ -361,7 +392,7 @@ func _atualizar_conteudo() -> void:
 	for op in opcoes_trat:
 		if not (op is Dictionary):
 			continue
-		var btn_t := _criar_botao(String(op.get("rotulo", "")), Color(0.99, 0.97, 0.92), COR_MARROM)
+		var btn_t := _criar_botao(String(op.get("rotulo", "")), Color(0.99, 0.97, 0.92), COR_MARROM, 9)
 		btn_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn_t.disabled = not pode_tratar
 		btn_t.pressed.connect(_on_escolher_tratamento.bind(op))
@@ -393,6 +424,8 @@ func _limpar(no: Node) -> void:
 func _criar_label(texto: String, tamanho: int, cor: Color) -> Label:
 	var l := Label.new()
 	l.text = texto
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_font_override("font", FONTE)
 	l.add_theme_font_size_override("font_size", tamanho)
 	l.add_theme_color_override("font_color", cor)
@@ -400,7 +433,7 @@ func _criar_label(texto: String, tamanho: int, cor: Color) -> Label:
 	return l
 
 
-func _criar_botao(texto: String, fundo: Color, cor_texto: Color) -> Button:
+func _criar_botao(texto: String, fundo: Color, cor_texto: Color, tamanho_fonte := 9) -> Button:
 	var b := Button.new()
 	b.text = texto
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -409,7 +442,7 @@ func _criar_botao(texto: String, fundo: Color, cor_texto: Color) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_font_override("font", FONTE)
-	b.add_theme_font_size_override("font_size", 10)
+	b.add_theme_font_size_override("font_size", tamanho_fonte)
 
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = fundo
@@ -417,8 +450,8 @@ func _criar_botao(texto: String, fundo: Color, cor_texto: Color) -> Button:
 	normal.set_border_width_all(2)
 	normal.content_margin_left = 10.0
 	normal.content_margin_right = 10.0
-	normal.content_margin_top = 6.0
-	normal.content_margin_bottom = 6.0
+	normal.content_margin_top = 8.0
+	normal.content_margin_bottom = 8.0
 
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = COR_AMARELO

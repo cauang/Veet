@@ -72,10 +72,13 @@ func _construir_ui(info: Dictionary) -> void:
 	painel.anchor_top = 0.5
 	painel.anchor_right = 0.5
 	painel.anchor_bottom = 0.5
-	painel.offset_left = -470.0
-	painel.offset_top = -290.0
-	painel.offset_right = 470.0
-	painel.offset_bottom = 290.0
+	painel.offset_left = -480.0
+	painel.offset_top = -300.0
+	painel.offset_right = 480.0
+	painel.offset_bottom = 300.0
+	painel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	painel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	painel.clip_contents = true
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = Color(0.03, 0.04, 0.07, 0.95)
 	estilo.border_color = dados_final["cor"]
@@ -141,12 +144,20 @@ func _construir_ui(info: Dictionary) -> void:
 	if linhas_casos.is_empty():
 		linhas_casos.append("• Nenhum atendimento registrado nesta sessão.")
 
+	var scroll_casos := ScrollContainer.new()
+	scroll_casos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_casos.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_casos.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll_casos)
+
 	var lbl_casos := _lbl("\n".join(linhas_casos), 10, COR_NORMAL, HORIZONTAL_ALIGNMENT_LEFT)
+	lbl_casos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_casos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(lbl_casos)
+	scroll_casos.add_child(lbl_casos)
 
 	if bool(info.get("capivara_curada", false)):
-		var selo := _lbl("★ ALTA DA CAPI CARIMBADA · QUADRO DE FORMATURA DESBLOQUEADO ★", 11, COR_SEL, HORIZONTAL_ALIGNMENT_CENTER)
+		var selo := _lbl("★ ALTA DA CAPI CARIMBADA · QUADRO DE FORMATURA DESBLOQUEADO ★", 10, COR_SEL, HORIZONTAL_ALIGNMENT_CENTER)
+		selo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(selo)
 
 	# Botoes

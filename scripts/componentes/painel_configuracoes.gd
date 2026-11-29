@@ -159,7 +159,7 @@ func _carregar_ui() -> void:
 
 
 func _criar_aba_acessibilidade() -> void:
-	# Reaproveita o mesmo container das abas Audio/Video para encaixar Acessibilidade.
+	# Reaproveita o mesmo container das abas Audio/Video, respeitando as margens da prancheta.
 	var pai_abas := btn_aba_audio.get_parent()
 	_btn_aba_acess = btn_aba_video.duplicate() as Button
 	_btn_aba_acess.name = "BtnAbaAcessibilidade"
@@ -167,35 +167,44 @@ func _criar_aba_acessibilidade() -> void:
 	if pai_abas is HBoxContainer:
 		pai_abas.add_child(_btn_aba_acess)
 	else:
-		_btn_aba_acess.position = Vector2(btn_aba_video.position.x + btn_aba_video.size.x + 6.0, btn_aba_video.position.y)
+		_btn_aba_acess.position = Vector2(btn_aba_video.position.x + btn_aba_video.size.x + 4.0, btn_aba_video.position.y)
+		_btn_aba_acess.size = Vector2(84.0, btn_aba_video.size.y)
 		pai_abas.add_child(_btn_aba_acess)
 	_btn_aba_acess.pressed.connect(_selecionar_aba.bind(2))
 	_btn_aba_acess.mouse_entered.connect(audio.hover)
 	_btn_aba_acess.pressed.connect(audio.clique)
 
-	_pagina_acess = VBoxContainer.new()
+	# Encapsula em um Control com mesma origem de PaginaAudio/PaginaVideo para a animacao de aba funcionar igual.
+	_pagina_acess = Control.new()
 	_pagina_acess.name = "PaginaAcessibilidade"
 	_pagina_acess.visible = false
 	_pagina_acess.position = pagina_video.position
 	_pagina_acess.size = pagina_video.size
-	_pagina_acess.add_theme_constant_override("separation", 10)
 	pagina_video.get_parent().add_child(_pagina_acess)
 
+	var lista_acess := VBoxContainer.new()
+	lista_acess.position = Vector2(141.0, 10.0)
+	lista_acess.size = Vector2(355.0, 120.0)
+	lista_acess.add_theme_constant_override("separation", 8)
+	_pagina_acess.add_child(lista_acess)
+
 	var fonte: Font = preload("res://assets/fontes/PressStart2P-Regular.ttf")
-	_chk_assistido = _novo_toggle_acess("Modo assistido (esquiva calma)", fonte, func(v: bool) -> void:
+	_chk_assistido = _novo_toggle_acess(lista_acess, "Modo assistido (esquiva calma)", fonte, func(v: bool) -> void:
 		audio.alternar(v)
 		gerenciador.config_set("acessibilidade.modo_assistido", v))
-	_chk_tremores = _novo_toggle_acess("Reduzir tremores e flashes", fonte, func(v: bool) -> void:
+	_chk_tremores = _novo_toggle_acess(lista_acess, "Reduzir tremores e flashes", fonte, func(v: bool) -> void:
 		audio.alternar(v)
 		gerenciador.config_set("acessibilidade.reduzir_tremores", v))
-	_chk_texto = _novo_toggle_acess("Texto maior e mais rápido", fonte, func(v: bool) -> void:
+	_chk_texto = _novo_toggle_acess(lista_acess, "Texto maior e mais rápido", fonte, func(v: bool) -> void:
 		audio.alternar(v)
 		gerenciador.config_set("acessibilidade.texto_grande", v))
 
 
-func _novo_toggle_acess(rotulo: String, fonte: Font, ao_mudar: Callable) -> CheckButton:
+func _novo_toggle_acess(destino: VBoxContainer, rotulo: String, fonte: Font, ao_mudar: Callable) -> CheckButton:
 	var chk := CheckButton.new()
 	chk.text = rotulo
+	chk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	chk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chk.focus_mode = Control.FOCUS_NONE
 	chk.add_theme_font_override("font", fonte)
 	chk.add_theme_font_size_override("font_size", 7)
@@ -203,7 +212,7 @@ func _novo_toggle_acess(rotulo: String, fonte: Font, ao_mudar: Callable) -> Chec
 	chk.add_theme_color_override("font_hover_color", Color(0.2, 0.14, 0.1))
 	chk.add_theme_color_override("font_pressed_color", Color(0.294, 0.227, 0.180))
 	chk.toggled.connect(ao_mudar)
-	_pagina_acess.add_child(chk)
+	destino.add_child(chk)
 	return chk
 
 

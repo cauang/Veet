@@ -95,13 +95,13 @@ func _criar_hud_triagem() -> void:
 	barra.anchor_left = 0.0
 	barra.anchor_right = 1.0
 	barra.offset_left = 24.0
-	barra.offset_top = 16.0
+	barra.offset_top = 14.0
 	barra.offset_right = -24.0
-	barra.offset_bottom = 64.0
+	barra.offset_bottom = 72.0
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(0.03, 0.04, 0.07, 0.85)
+	estilo.bg_color = Color(0.03, 0.04, 0.07, 0.88)
 	estilo.border_color = Color(0.89, 0.8, 0.64, 0.9)
 	estilo.set_border_width_all(2)
 	barra.add_theme_stylebox_override("panel", estilo)
@@ -113,37 +113,40 @@ func _criar_hud_triagem() -> void:
 	margem.add_theme_constant_override("margin_bottom", 8)
 	barra.add_child(margem)
 
-	var linha := HBoxContainer.new()
-	margem.add_child(linha)
+	var pilha := VBoxContainer.new()
+	pilha.add_theme_constant_override("separation", 6)
+	margem.add_child(pilha)
 
 	_lbl_cabecalho = Label.new()
 	_lbl_cabecalho.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_cabecalho.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_lbl_cabecalho.add_theme_font_override("font", FONTE)
 	_lbl_cabecalho.add_theme_font_size_override("font_size", 11)
 	_lbl_cabecalho.add_theme_color_override("font_color", Color(0.949, 0.839, 0.459))
-	linha.add_child(_lbl_cabecalho)
+	pilha.add_child(_lbl_cabecalho)
 
 	_lbl_status = Label.new()
-	_lbl_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_status.add_theme_font_override("font", FONTE)
-	_lbl_status.add_theme_font_size_override("font_size", 10)
+	_lbl_status.add_theme_font_size_override("font_size", 9)
 	_lbl_status.add_theme_color_override("font_color", Color(0.89, 0.8, 0.64))
-	linha.add_child(_lbl_status)
+	pilha.add_child(_lbl_status)
 
 	add_child(barra)
 
 	_lbl_aviso = Label.new()
 	_lbl_aviso.anchor_left = 0.5
 	_lbl_aviso.anchor_right = 0.5
-	_lbl_aviso.offset_left = -360.0
-	_lbl_aviso.offset_top = 74.0
-	_lbl_aviso.offset_right = 360.0
-	_lbl_aviso.offset_bottom = 104.0
+	_lbl_aviso.offset_left = -460.0
+	_lbl_aviso.offset_top = 82.0
+	_lbl_aviso.offset_right = 460.0
+	_lbl_aviso.offset_bottom = 122.0
 	_lbl_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_aviso.add_theme_font_override("font", FONTE)
-	_lbl_aviso.add_theme_font_size_override("font_size", 11)
+	_lbl_aviso.add_theme_font_size_override("font_size", 10)
 	_lbl_aviso.add_theme_color_override("font_color", Color(0.659, 0.835, 0.729))
-	_lbl_aviso.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_lbl_aviso.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	_lbl_aviso.add_theme_constant_override("shadow_offset_x", 2)
 	_lbl_aviso.add_theme_constant_override("shadow_offset_y", 2)
 	_lbl_aviso.modulate.a = 0.0

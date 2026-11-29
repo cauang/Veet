@@ -68,6 +68,7 @@ unique_name_in_owner = true
 iniciar_automatico = false
 
 [node name="Moldura" type="PanelContainer" parent="."]
+clip_contents = true
 layout_mode = 0
 offset_left = 361.0
 offset_top = 272.0
@@ -79,25 +80,42 @@ theme_override_styles/panel = SubResource("Moldura")
 [node name="Margem" type="MarginContainer" parent="Moldura"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 26
-theme_override_constants/margin_top = 22
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_bottom = 16
 
 [node name="TextoCaixa" type="Label" parent="Moldura/Margem"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/line_spacing = 12
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/line_spacing = 8
 theme_override_fonts/font = ExtResource("5_fonte")
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
+vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="ListaOpcoes" type="VBoxContainer" parent="Moldura/Margem"]
+[node name="ScrollOpcoes" type="ScrollContainer" parent="Moldura/Margem"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="MargemOpcoes" type="MarginContainer" parent="Moldura/Margem/ScrollOpcoes"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 8
+
+[node name="ListaOpcoes" type="VBoxContainer" parent="Moldura/Margem/ScrollOpcoes/MargemOpcoes"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="Menu" type="GridContainer" parent="."]
 unique_name_in_owner = true
