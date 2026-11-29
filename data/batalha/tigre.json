@@ -40,9 +40,9 @@
 					"estresse": 1,
 					"estresse_maximo": 6,
 					"pista": "Pequena ferida perfurante sob o pelo",
-					"padrao": "dor_localizada",
-					"duracao": 9,
-					"texto": "* Sob o pelo laranja há uma pequena marca de mordida fechada!\n* Pista registrada: ferida perfurante com secreção retida."
+					"minigame": "lanterna_clinica",
+					"minigame_cfg": { "moveis": false },
+					"texto": "* Você ilumina cuidadosamente a pelagem da pata.\n* Encontre os focos da ferida escondidos sob o pelo!"
 				},
 				{
 					"id": "observar_marcha",
@@ -77,9 +77,8 @@
 					"progresso": 10,
 					"estresse": 0,
 					"pista": "Frequência cardíaca elevada por dor",
-					"padrao": "dor_localizada",
-					"duracao": 8,
-					"texto": "* Batimentos acelerados pela dor local e agitação, pulmões limpos."
+					"minigame": "ritmo_ecg",
+					"texto": "* Você ausculta o coração acelerado do Tigre.\n* Acompanhe o ritmo do batimento no ECG!"
 				}
 			]
 		},
@@ -101,9 +100,9 @@
 					"rotulo": "Manter distância respeitosa",
 					"progresso": 5,
 					"estresse": -2,
-					"padrao": "dor_localizada",
-					"duracao": 6,
-					"texto": "* Você recua um passo e pisca devagar. Tigre relaxa os ombros."
+					"padrao": "respeito_espaco",
+					"duracao": 8,
+					"texto": "* Você recua um passo e respeita o espaço dele.\n* Dica: fique imóvel na onda azul e mova-se na laranja!"
 				},
 				{
 					"id": "toque_brusco",
@@ -166,9 +165,8 @@
 					"conclui_caso": true,
 					"progresso": 25,
 					"estresse": 0,
-					"padrao": "dor_localizada",
-					"duracao": 9,
-					"texto": "* Drenagem cuidadosa, limpeza da ferida, antibioticoterapia e analgesia.\n* O alívio é imediato — Tigre dá alta com sucesso!"
+					"minigame": "procedimento_final",
+					"texto": "* Drenagem cuidadosa, limpeza da ferida, antibioticoterapia e analgesia.\n* Conduza o curativo de precisão para liberar o Tigre!"
 				},
 				{
 					"id": "limpeza_sem_atb",

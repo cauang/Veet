@@ -13,6 +13,7 @@ extends Control
 enum Estado { MENU, SUBMENU, TEXTO, ESQUIVA, PRONTUARIO, FIM }
 
 const CENA_PRONTUARIO: PackedScene = preload("res://scenes/prontuario/prontuario.tscn")
+const SCRIPT_MINIGAMES = preload("res://scripts/batalha/minigames_clinicos.gd")
 const SHADER_ATMOSFERA: Shader = preload("res://shaders/batalha_atmosfera.gdshader")
 const SHADER_PACIENTE: Shader = preload("res://shaders/paciente_destaque.gdshader")
 const ORDEM_ACOES_BASE: Array[String] = ["analisar", "ferramenta", "carinho", "tratamento"]
@@ -73,6 +74,8 @@ var _audio: Node
 var _estado_anterior := "neutro"
 var _patinha_aliviada := false
 var _confirmacao_saida: CaixaConfirmacao
+var _minigames: Control
+var _callback_pos_minigame := Callable()
 var _prontuario: Control
 var _camada_prontuario: CanvasLayer
 var _btn_prontuario: Button
@@ -120,11 +123,13 @@ func _ready() -> void:
 	_configurar_fases_chefe()
 	_criar_estilos()
 	_criar_menu()
+	_criar_minigames()
 	_criar_prontuario()
 	_criar_selo_chefe_e_placeholder()
 
 	caixinha.fase_sobrevivida.connect(_on_esquiva_terminou)
 	caixinha.vida_zerada.connect(_on_vida_zerada)
+	caixinha.petisco_coletado.connect(_on_petisco_coletado)
 	caixinha.emissor.fase_iniciada.connect(_on_padrao_iniciado)
 	caixinha.emissor.efeito_fase_alterado.connect(_on_efeito_fase_alterado)
 	caixinha.dica_derrota = String(caso.get("dica_derrota", "Use ACALMAR para reduzir o estresse e facilitar a esquiva."))
@@ -232,6 +237,15 @@ func _criar_menu() -> void:
 		menu.add_child(b)
 		_botoes.append(b)
 	_marcar_menu()
+
+
+func _criar_minigames() -> void:
+	_minigames = Control.new()
+	_minigames.set_script(SCRIPT_MINIGAMES)
+	_minigames.position = Vector2(365.0, 276.0)
+	_minigames.size = Vector2(550.0, 300.0)
+	add_child(_minigames)
+	_minigames.concluido.connect(_on_minigame_concluido)
 
 
 func _criar_prontuario() -> void:
@@ -832,9 +846,16 @@ func _escolher_opcao(opcao: Dictionary) -> void:
 		if padroes_fase is Array and not padroes_fase.is_empty():
 			padrao = String(padroes_fase[turnos % padroes_fase.size()])
 	var duracao := float(opcao.get("duracao", -1.0))
+	var minigame := String(opcao.get("minigame", ""))
+	var minigame_cfg: Dictionary = opcao.get("minigame_cfg", {})
 
 	if progresso >= 100:
-		_dizer(texto, _finalizar_caso)
+		if minigame != "":
+			_dizer(texto, _iniciar_minigame_clinico.bind(minigame, minigame_cfg, _finalizar_caso))
+		else:
+			_dizer(texto, _finalizar_caso)
+	elif minigame != "":
+		_dizer(texto, _iniciar_minigame_clinico.bind(minigame, minigame_cfg, Callable()))
 	else:
 		_dizer(texto, _iniciar_esquiva.bind(padrao, duracao, intensidade))
 
@@ -1084,6 +1105,48 @@ func _reduzir_tremores() -> bool:
 
 
 # ------------------------------------------------------------------ esquiva (vez do paciente)
+
+func _iniciar_minigame_clinico(tipo: String, cfg: Dictionary, ao_terminar: Callable) -> void:
+	estado = Estado.ESQUIVA
+	texto_caixa.visible = false
+	scroll_opcoes.visible = false
+	cursor.visible = false
+	menu.modulate.a = 0.4
+	if _btn_prontuario != null:
+		_btn_prontuario.disabled = true
+	_atualizar_botao_diagnostico()
+	_marcar_menu()
+	_callback_pos_minigame = ao_terminar
+	if _audio != null and _audio.has_method("definir_intensidade_esquiva"):
+		_audio.call("definir_intensidade_esquiva", true)
+	_minigames.call("iniciar", tipo, cfg)
+
+
+func _on_minigame_concluido(_sucesso: bool, bonus: Dictionary) -> void:
+	if _audio != null and _audio.has_method("definir_intensidade_esquiva"):
+		_audio.call("definir_intensidade_esquiva", false)
+
+	var d_prog := int(bonus.get("progresso", 0))
+	var d_est := int(bonus.get("estresse", 0))
+	var d_vinc := int(bonus.get("vinculo", 0))
+	if d_vinc > 0:
+		caixinha.hud_saude.curar(d_vinc)
+	if d_prog != 0 or d_est != 0:
+		_aplicar_efeitos(d_prog, d_est)
+
+	var prox := _callback_pos_minigame
+	_callback_pos_minigame = Callable()
+	if prox.is_valid():
+		prox.call()
+	else:
+		_voltar_ao_menu(_texto_estado_atual())
+
+
+func _on_petisco_coletado() -> void:
+	# Se o Vinculo ja estava cheio, o petisco reduz 1 ponto de Estresse!
+	if estresse > 0 and caixinha.hud_saude.vida_atual >= caixinha.hud_saude.vida_maxima:
+		_aplicar_efeitos(0, -1)
+
 
 func _iniciar_esquiva(padrao: String, duracao: float, intensidade: float) -> void:
 	estado = Estado.ESQUIVA
