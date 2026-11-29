@@ -11,6 +11,7 @@ const ROTAS := {
 	"triagem": "res://scenes/triagem/triagem.tscn",
 	"batalha": "res://scenes/batalha/batalha.tscn",
 	"resumo": "res://scenes/resumo_dia/resumo_dia.tscn",
+	"final": "res://scenes/final_semana/final_semana.tscn",
 }
 
 const DURACAO_FADE := 0.4

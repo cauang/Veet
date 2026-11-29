@@ -221,7 +221,11 @@ func avancar_etapa() -> String:
 			else:
 				estado["semana_concluida"] = true
 				estado["em_andamento"] = false
-				proxima = "home"
+				proxima = "final"
+		"final":
+			estado["semana_concluida"] = true
+			estado["em_andamento"] = false
+			proxima = "home"
 		_:
 			proxima = "home"
 
