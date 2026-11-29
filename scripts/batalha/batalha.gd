@@ -13,6 +13,8 @@ extends Control
 enum Estado { MENU, SUBMENU, TEXTO, ESQUIVA, PRONTUARIO, FIM }
 
 const CENA_PRONTUARIO: PackedScene = preload("res://scenes/prontuario/prontuario.tscn")
+const SHADER_ATMOSFERA: Shader = preload("res://shaders/batalha_atmosfera.gdshader")
+const SHADER_PACIENTE: Shader = preload("res://shaders/paciente_destaque.gdshader")
 const ORDEM_ACOES_BASE: Array[String] = ["analisar", "ferramenta", "carinho", "diagnostico", "tratamento"]
 const ROTULOS := {
 	"analisar": "EXAMINAR",
@@ -86,9 +88,14 @@ var _fase_chefe_idx := 0
 var _acoes_na_fase_chefe := 0
 var _variante_sprite_ativa := ""
 
-# Base para animacoes procedurais por estado (P1.1 conecta aqui).
+# Base para animacoes procedurais por estado e shaders de CG (P1.1).
 var _pos_base_paciente := Vector2.ZERO
 var _tween_paciente: Tween
+var _mat_atmosfera: ShaderMaterial
+var _mat_paciente: ShaderMaterial
+var _efeito_shader_atual := ""
+var _tempo_anim := 0.0
+var _rng_anim := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -100,7 +107,9 @@ func _ready() -> void:
 		push_error("Batalha: caso '%s' nao encontrado em data/batalha/" % paciente_id)
 		return
 
+	_rng_anim.randomize()
 	_pos_base_paciente = paciente.position
+	_configurar_shaders_cg()
 	_configurar_fases_chefe()
 	_criar_estilos()
 	_criar_menu()
@@ -110,6 +119,7 @@ func _ready() -> void:
 	caixinha.fase_sobrevivida.connect(_on_esquiva_terminou)
 	caixinha.vida_zerada.connect(_on_vida_zerada)
 	caixinha.emissor.fase_iniciada.connect(_on_padrao_iniciado)
+	caixinha.emissor.efeito_fase_alterado.connect(_on_efeito_fase_alterado)
 	caixinha.dica_derrota = String(caso.get("dica_derrota", "Use ACALMAR para reduzir o estresse e facilitar a esquiva."))
 
 	_importar_dados_triagem()
@@ -117,6 +127,7 @@ func _ready() -> void:
 	barra_estresse.value = float(estresse)
 	_atualizar_patinha()
 	_atualizar_paciente()
+	_atualizar_shader_atmosfera()
 	_animar_paciente()
 	_voltar_ao_menu(_texto_estado_atual())
 
@@ -725,6 +736,7 @@ func _aplicar_efeitos(ganho: int, variacao_estresse: int) -> void:
 	create_tween().tween_property(barra_estresse, "value", float(estresse), 0.5).set_trans(Tween.TRANS_SINE)
 	_atualizar_patinha()
 	_atualizar_paciente()
+	_atualizar_shader_atmosfera()
 
 
 func _atualizar_patinha() -> void:
@@ -802,12 +814,128 @@ func _animar_paciente() -> void:
 		_tween_paciente.kill()
 	paciente.position = _pos_base_paciente
 	paciente.scale = Vector2.ONE
-	paciente.pivot_offset = paciente.size * 0.5
+	paciente.pivot_offset = Vector2(paciente.size.x * 0.5, paciente.size.y)
 
-	var base := _pos_base_paciente.y
-	_tween_paciente = create_tween().set_loops()
-	_tween_paciente.tween_property(paciente, "position:y", base - 6.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tween_paciente.tween_property(paciente, "position:y", base, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var est := _estado_visual()
+	_atualizar_shader_paciente(est)
+	_atualizar_shader_atmosfera()
+
+	if _reduzir_tremores():
+		return
+
+	var base_y := _pos_base_paciente.y
+	match est:
+		"dor":
+			# Respiracao lenta e encolhida (Guia de Prompts secao 6).
+			_tween_paciente = create_tween().set_loops()
+			_tween_paciente.tween_property(paciente, "scale", Vector2(1.02, 0.95), 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_tween_paciente.tween_property(paciente, "scale", Vector2.ONE, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		"agressivo":
+			# Pulsos de escala (100 a 105%) e postura tensa.
+			_tween_paciente = create_tween().set_loops()
+			_tween_paciente.tween_property(paciente, "scale", Vector2(1.05, 1.05), 0.35).set_trans(Tween.TRANS_SINE)
+			_tween_paciente.tween_property(paciente, "scale", Vector2(0.98, 1.0), 0.35).set_trans(Tween.TRANS_SINE)
+		"assustado":
+			# Corpo encolhido; o tremor rapido e aplicado em _process().
+			paciente.scale = Vector2(0.97, 0.96)
+		"aliviado":
+			# Subida e descida lenta e calma.
+			_tween_paciente = create_tween().set_loops()
+			_tween_paciente.tween_property(paciente, "position:y", base_y - 4.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_tween_paciente.tween_property(paciente, "position:y", base_y, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		"curado":
+			# Pulinho (squash and stretch) celebrando a alta.
+			_tween_paciente = create_tween().set_loops()
+			_tween_paciente.tween_property(paciente, "scale", Vector2(1.06, 0.93), 0.2).set_trans(Tween.TRANS_SINE)
+			_tween_paciente.tween_property(paciente, "scale", Vector2(0.95, 1.07), 0.25).set_trans(Tween.TRANS_BACK)
+			_tween_paciente.tween_property(paciente, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
+			_tween_paciente.tween_interval(1.2)
+		_:
+			# Neutro: respiracao suave.
+			_tween_paciente = create_tween().set_loops()
+			_tween_paciente.tween_property(paciente, "position:y", base_y - 4.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_tween_paciente.tween_property(paciente, "position:y", base_y, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _process(delta: float) -> void:
+	_tempo_anim += delta
+	if _reduzir_tremores():
+		return
+	var est := _estado_visual()
+	if est == "assustado":
+		# Tremor leve a ~10 Hz (Guia de Prompts secao 6).
+		if int(_tempo_anim * 10.0) != int((_tempo_anim - delta) * 10.0):
+			paciente.position = _pos_base_paciente + Vector2(_rng_anim.randf_range(-2.0, 2.0), _rng_anim.randf_range(-1.0, 1.0))
+	elif est == "agressivo":
+		if int(_tempo_anim * 14.0) != int((_tempo_anim - delta) * 14.0):
+			paciente.position = _pos_base_paciente + Vector2(_rng_anim.randf_range(-3.0, 3.0), _rng_anim.randf_range(-1.5, 1.5))
+
+
+func _configurar_shaders_cg() -> void:
+	# 1) Overlay de atmosfera reativa logo acima do fundo da clinica (preserva UI nitida).
+	var camada_cg := ColorRect.new()
+	camada_cg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	camada_cg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mat_atmosfera = ShaderMaterial.new()
+	_mat_atmosfera.shader = SHADER_ATMOSFERA
+	camada_cg.material = _mat_atmosfera
+	add_child(camada_cg)
+	move_child(camada_cg, fundo.get_index() + 1)
+
+	# 2) Outline/brilho pixel-art no sprite do paciente.
+	_mat_paciente = ShaderMaterial.new()
+	_mat_paciente.shader = SHADER_PACIENTE
+	paciente.material = _mat_paciente
+
+
+func _on_efeito_fase_alterado(_efeito_caixa: String, efeito_shader: String) -> void:
+	_efeito_shader_atual = efeito_shader
+	_atualizar_shader_atmosfera()
+
+
+func _atualizar_shader_atmosfera() -> void:
+	if _mat_atmosfera == null:
+		return
+	var reduzir := 1.0 if _reduzir_tremores() else 0.0
+	var est_norm := clampf(float(estresse) / 10.0, 0.0, 1.0)
+	var calor := 1.0 if _efeito_shader_atual == "febre" else 0.0
+	var dor := 0.85 if _efeito_shader_atual == "dor" else (0.35 if _estado_visual() in ["dor", "agressivo"] else 0.0)
+	_mat_atmosfera.set_shader_parameter("estresse_norm", est_norm)
+	_mat_atmosfera.set_shader_parameter("intensidade_calor", calor)
+	_mat_atmosfera.set_shader_parameter("intensidade_dor", dor)
+	_mat_atmosfera.set_shader_parameter("reduzir_efeitos", reduzir)
+
+
+func _atualizar_shader_paciente(est: String) -> void:
+	if _mat_paciente == null:
+		return
+	match est:
+		"aliviado", "curado":
+			_mat_paciente.set_shader_parameter("cor_outline", Color(0.949, 0.839, 0.459, 1.0))
+			_mat_paciente.set_shader_parameter("forca_outline", 0.9 if est == "curado" else 0.65)
+			_mat_paciente.set_shader_parameter("brilho_interno", 0.14 if est == "curado" else 0.08)
+			_mat_paciente.set_shader_parameter("pulso_velocidade", 2.5)
+		"agressivo":
+			_mat_paciente.set_shader_parameter("cor_outline", Color(0.851, 0.424, 0.424, 1.0))
+			_mat_paciente.set_shader_parameter("forca_outline", 0.85)
+			_mat_paciente.set_shader_parameter("brilho_interno", 0.12)
+			_mat_paciente.set_shader_parameter("pulso_velocidade", 6.5)
+		"dor":
+			_mat_paciente.set_shader_parameter("cor_outline", Color(0.890, 0.604, 0.357, 1.0))
+			_mat_paciente.set_shader_parameter("forca_outline", 0.45)
+			_mat_paciente.set_shader_parameter("brilho_interno", 0.05)
+			_mat_paciente.set_shader_parameter("pulso_velocidade", 3.0)
+		_:
+			_mat_paciente.set_shader_parameter("forca_outline", 0.0)
+			_mat_paciente.set_shader_parameter("brilho_interno", 0.0)
+
+
+func _reduzir_tremores() -> bool:
+	var cfg := get_node_or_null("/root/GerenciadorConfiguracoes")
+	if cfg == null:
+		return false
+	var val: Variant = cfg.call("config_get", "acessibilidade.reduzir_tremores")
+	return val is bool and val
 
 
 # ------------------------------------------------------------------ esquiva (vez do paciente)
