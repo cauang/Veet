@@ -79,12 +79,28 @@ func _ready() -> void:
 	_criar_estilos()
 	_criar_menu()
 	caixinha.fase_sobrevivida.connect(_on_esquiva_terminou)
+	_importar_dados_triagem()
 
-	barra_diagnostico.value = 0
-	barra_estresse.value = 0
+	barra_diagnostico.value = float(progresso)
+	barra_estresse.value = float(estresse)
 	_atualizar_paciente()
 	_animar_paciente()
-	_voltar_ao_menu(String(caso["texto_estados"]["neutro"]))
+	_voltar_ao_menu(String(caso["texto_estados"][_estado_visual()]))
+
+
+func _importar_dados_triagem() -> void:
+	if not GerenciadorCenas.em_fluxo():
+		return
+	var triagem := GerenciadorProgresso.obter_triagem_atual()
+	if triagem.is_empty():
+		return
+	estresse = clampi(int(triagem.get("estresse_inicial", 0)), 0, 10)
+	var pistas_triagem: Variant = triagem.get("pistas_iniciais", [])
+	if pistas_triagem is Array:
+		for p in pistas_triagem:
+			var texto_pista := String(p)
+			if texto_pista != "" and not pistas.has(texto_pista):
+				pistas.append(texto_pista)
 
 
 func _carregar_caso() -> Dictionary:

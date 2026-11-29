@@ -1,25 +1,35 @@
 class_name CaixaDialogo
 extends Control
-## Caixa de dialogo estilo Undertale: retrato, nome e texto que "digita".
+## Caixa de dialogo estilo Undertale: retrato, nome, texto que "digita" e opcoes de escolha.
 ##
-## Uso:
-##   caixa.fala_iniciada.connect(...)         # opcional: reagir a cada fala
-##   caixa.dialogo_concluido.connect(...)     # fim da conversa
+## Uso linear:
 ##   caixa.tocar_arquivo("res://data/dialogos/introducao.json")
 ##
-## Formato do JSON:
-##   { "id": "introducao",
-##     "falas": [ { "quem": "helena", "nome": "Dra. Helena",
-##                  "expressao": "sorrindo", "anim": "acenar",
-##                  "texto": "Boa noite, residente!" }, ... ] }
-## "quem" e o id do personagem (usado para achar o retrato); "expressao" e um de
-## neutro / falando / sorrindo / preocupado / surpreso. Campos extras ("anim",
-## "evento"...) sao repassados no sinal fala_iniciada para a cena reagir.
+## Uso com escolhas (anamnese ramificada / DAG):
+##   caixa.mostrar_opcoes(opcoes, "Escolha sua pergunta:")
+##   caixa.opcao_escolhida.connect(...)
 
 signal fala_iniciada(indice: int, fala: Dictionary)
 signal texto_completo(indice: int)   # terminou de digitar (hora de o personagem parar de falar)
 signal fala_concluida(indice: int)   # jogador avancou para a proxima fala
 signal dialogo_concluido()
+signal opcao_escolhida(opcao: Dictionary)
+
+const FONTE: Font = preload("res://assets/fontes/PressStart2P-Regular.ttf")
+const COR_BORDA_NORMAL := Color(0.89, 0.8, 0.64)
+const COR_SEL := Color(0.949, 0.839, 0.459)
+const CORES_TIPO := {
+	"clinica": Color(0.62, 0.77, 0.88),
+	"contexto": Color(0.949, 0.839, 0.459),
+	"acolhimento": Color(0.659, 0.835, 0.729),
+	"armadilha": Color(0.89, 0.8, 0.64),
+}
+const ROTULOS_TIPO := {
+	"clinica": "CLÍNICA",
+	"contexto": "CONTEXTO",
+	"acolhimento": "ACOLHER",
+	"armadilha": "IMPRESSÃO",
+}
 
 ## Caracteres por segundo no efeito de digitacao.
 @export var velocidade_texto := 42.0
@@ -34,6 +44,13 @@ var falas: Array = []
 var indice := -1
 var _digitando := false
 var _ativo := false
+var _em_escolhas := false
+var _opcoes: Array = []
+var _indice_opcao := 0
+var _botoes_opcoes: Array[Button] = []
+var _painel_opcoes: PanelContainer
+var _titulo_opcoes: Label
+var _lista_opcoes: VBoxContainer
 var _tween: Tween
 var _audio: Node
 var _voz := "narrador"
@@ -43,6 +60,7 @@ var _ultimo_caractere := 0
 func _ready() -> void:
 	visible = false
 	_audio = get_node_or_null("/root/GerenciadorAudio")
+	_criar_painel_opcoes()
 
 
 func _process(_delta: float) -> void:
@@ -50,7 +68,51 @@ func _process(_delta: float) -> void:
 		seta.modulate.a = 1.0 if int(Time.get_ticks_msec() / 350.0) % 2 == 0 else 0.0
 
 
-## Carrega o JSON e inicia a conversa. Retorna false se o arquivo for invalido.
+func _criar_painel_opcoes() -> void:
+	_painel_opcoes = PanelContainer.new()
+	_painel_opcoes.visible = false
+	_painel_opcoes.anchor_left = 0.0
+	_painel_opcoes.anchor_top = 1.0
+	_painel_opcoes.anchor_right = 1.0
+	_painel_opcoes.anchor_bottom = 1.0
+	_painel_opcoes.offset_left = 120.0
+	_painel_opcoes.offset_top = -470.0
+	_painel_opcoes.offset_right = -120.0
+	_painel_opcoes.offset_bottom = -224.0
+	_painel_opcoes.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_painel_opcoes.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.03, 0.04, 0.07, 0.95)
+	estilo.border_color = COR_BORDA_NORMAL
+	estilo.set_border_width_all(4)
+	_painel_opcoes.add_theme_stylebox_override("panel", estilo)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 22)
+	margem.add_theme_constant_override("margin_top", 16)
+	margem.add_theme_constant_override("margin_right", 22)
+	margem.add_theme_constant_override("margin_bottom", 16)
+	_painel_opcoes.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 10)
+	margem.add_child(coluna)
+
+	_titulo_opcoes = Label.new()
+	_titulo_opcoes.add_theme_font_override("font", FONTE)
+	_titulo_opcoes.add_theme_font_size_override("font_size", 12)
+	_titulo_opcoes.add_theme_color_override("font_color", COR_SEL)
+	coluna.add_child(_titulo_opcoes)
+
+	_lista_opcoes = VBoxContainer.new()
+	_lista_opcoes.add_theme_constant_override("separation", 8)
+	coluna.add_child(_lista_opcoes)
+
+	add_child(_painel_opcoes)
+
+
+## Carrega o JSON e inicia a conversa linear. Retorna false se o arquivo for invalido.
 func tocar_arquivo(caminho: String) -> bool:
 	var lista := carregar_falas(caminho)
 	if lista.is_empty():
@@ -71,6 +133,7 @@ static func carregar_falas(caminho: String) -> Array:
 
 
 func iniciar(lista: Array) -> void:
+	_esconder_opcoes()
 	falas = lista
 	indice = -1
 	_ativo = true
@@ -78,9 +141,124 @@ func iniciar(lista: Array) -> void:
 	_proxima_fala()
 
 
+## Exibe uma lista de opcoes de escolha para o jogador (anamnese ramificada).
+func mostrar_opcoes(opcoes: Array, titulo := "O que você pergunta?") -> void:
+	if opcoes.is_empty():
+		return
+	_opcoes = opcoes
+	_indice_opcao = 0
+	_em_escolhas = true
+	_ativo = true
+	visible = true
+	seta.visible = false
+
+	for filho in _lista_opcoes.get_children():
+		filho.queue_free()
+	_botoes_opcoes.clear()
+
+	_titulo_opcoes.text = "* " + titulo.to_upper()
+	for i in range(_opcoes.size()):
+		var op: Dictionary = _opcoes[i]
+		var tipo := String(op.get("tipo", ""))
+		var tag := ""
+		if ROTULOS_TIPO.has(tipo):
+			tag = "[%s] " % ROTULOS_TIPO[tipo]
+
+		var btn := Button.new()
+		btn.text = "  %s%s" % [tag, String(op.get("rotulo", "..."))]
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.custom_minimum_size = Vector2(0, 44)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.add_theme_font_override("font", FONTE)
+		btn.add_theme_font_size_override("font_size", 12)
+		btn.mouse_entered.connect(_on_opcao_hover.bind(i))
+		btn.pressed.connect(_confirmar_opcao.bind(i))
+		_lista_opcoes.add_child(btn)
+		_botoes_opcoes.append(btn)
+
+	_painel_opcoes.visible = true
+	_atualizar_visual_opcoes()
+
+
+func _esconder_opcoes() -> void:
+	_em_escolhas = false
+	_opcoes = []
+	if _painel_opcoes != null:
+		_painel_opcoes.visible = false
+
+
+func _atualizar_visual_opcoes() -> void:
+	for i in range(_botoes_opcoes.size()):
+		var sel := i == _indice_opcao
+		var op: Dictionary = _opcoes[i]
+		var tipo := String(op.get("tipo", ""))
+		var cor_base: Color = CORES_TIPO.get(tipo, Color.WHITE)
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = Color(0.14, 0.14, 0.2, 0.96) if sel else Color(0.05, 0.06, 0.1, 0.92)
+		estilo.border_color = COR_SEL if sel else Color(0.45, 0.45, 0.55, 0.8)
+		estilo.set_border_width_all(3 if sel else 2)
+		estilo.content_margin_left = 14.0
+		estilo.content_margin_right = 14.0
+		estilo.content_margin_top = 8.0
+		estilo.content_margin_bottom = 8.0
+
+		var btn := _botoes_opcoes[i]
+		var tag := ""
+		if ROTULOS_TIPO.has(tipo):
+			tag = "[%s] " % ROTULOS_TIPO[tipo]
+		btn.text = ("%s %s%s" % ["▶" if sel else " ", tag, String(op.get("rotulo", "..."))])
+
+		for estado_nome in ["normal", "hover", "pressed", "focus"]:
+			btn.add_theme_stylebox_override(estado_nome, estilo)
+		var cor_texto := COR_SEL if sel else cor_base
+		for cor_nome in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			btn.add_theme_color_override(cor_nome, cor_texto)
+
+
+func _on_opcao_hover(i: int) -> void:
+	if not _em_escolhas or i == _indice_opcao:
+		return
+	_indice_opcao = i
+	if _audio != null and _audio.has_method("hover"):
+		_audio.call("hover")
+	_atualizar_visual_opcoes()
+
+
+func _confirmar_opcao(i: int) -> void:
+	if not _em_escolhas or i < 0 or i >= _opcoes.size():
+		return
+	var escolhida: Dictionary = _opcoes[i]
+	if _audio != null and _audio.has_method("confirmar"):
+		_audio.call("confirmar")
+	_esconder_opcoes()
+	opcao_escolhida.emit(escolhida)
+
+
 func _unhandled_input(evento: InputEvent) -> void:
 	if not _ativo:
 		return
+
+	if _em_escolhas:
+		if evento.is_action_pressed("ui_up") or _tecla_pressionada(evento, KEY_W):
+			_indice_opcao = wrapi(_indice_opcao - 1, 0, _opcoes.size())
+			if _audio != null and _audio.has_method("hover"):
+				_audio.call("hover")
+			_atualizar_visual_opcoes()
+			get_viewport().set_input_as_handled()
+		elif evento.is_action_pressed("ui_down") or _tecla_pressionada(evento, KEY_S):
+			_indice_opcao = wrapi(_indice_opcao + 1, 0, _opcoes.size())
+			if _audio != null and _audio.has_method("hover"):
+				_audio.call("hover")
+			_atualizar_visual_opcoes()
+			get_viewport().set_input_as_handled()
+		elif evento.is_action_pressed("ui_accept"):
+			_confirmar_opcao(_indice_opcao)
+			get_viewport().set_input_as_handled()
+		return
+
 	var confirmou := evento.is_action_pressed("ui_accept")
 	if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT:
 		confirmou = true
@@ -92,6 +270,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 		_completar_texto()
 	else:
 		_proxima_fala()
+
+
+func _tecla_pressionada(evento: InputEvent, tecla: Key) -> bool:
+	return evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == tecla
 
 
 func _proxima_fala() -> void:
@@ -154,7 +336,8 @@ func _texto_completo() -> void:
 
 func _encerrar() -> void:
 	_ativo = false
-	visible = false
+	if not _em_escolhas:
+		visible = false
 	dialogo_concluido.emit()
 
 
