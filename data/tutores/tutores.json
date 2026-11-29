@@ -1,0 +1,18 @@
+{
+	"tutores": {
+		"euler": {
+			"id": "euler",
+			"nome": "Prof. Euler",
+			"arquetipo": "Professor de Exatas",
+			"perfil": "Analítico, quantitativo e direto; demonstra afeto nos detalhes.",
+			"impacto_gameplay": "Pistas precisas; confiança sobe devagar."
+		},
+		"rita": {
+			"id": "rita",
+			"nome": "Dona Rita",
+			"arquetipo": "Funcionária do Bloco",
+			"perfil": "Conhece todo o campus e cuida dos animais resgatados e da Capi.",
+			"impacto_gameplay": "Traz contexto e lore do campus que revelam pistas indiretas."
+		}
+	}
+}

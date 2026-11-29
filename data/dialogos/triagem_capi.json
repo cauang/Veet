@@ -1,0 +1,147 @@
+{
+	"id": "triagem_capi",
+	"caso_id": "capi",
+	"tutor_id": "rita",
+	"tutor_nome": "Dona Rita",
+	"paciente_nome": "Capi",
+	"estresse_inicial_base": 2,
+	"inicio": "chegada",
+	"nos": {
+		"chegada": {
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "",
+					"expressao": "neutro",
+					"anim": "idle",
+					"sem_retrato": true,
+					"texto": "* Do lado de fora da janela, uma pequena plateia de estudantes e professores observa em silêncio."
+				},
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "preocupado",
+					"anim": "falar",
+					"texto": "Doutor, hoje é caso sério: é a Capi, a capivara dos lagos da UNIFOR! Ela apareceu mancando e bem mais quieta."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "sorrindo",
+					"anim": "falar",
+					"texto": "Você conquistou a confiança da clínica, residente. A Capi é estoica e imponente — esconde muito bem a dor. Sua lanterna clínica nova vai ajudar!"
+				}
+			],
+			"proximo": "perguntas"
+		},
+		"perguntas": {
+			"titulo_opcoes": "Anamnese da Capi — escolha suas perguntas",
+			"max_escolhas": 2,
+			"proximo_apos_escolhas": "encerramento",
+			"opcoes": [
+				{
+					"id": "sintomas_capi",
+					"tipo": "clinica",
+					"rotulo": "Como ela está caminhando e comendo desde ontem?",
+					"texto_jogador": "Dona Rita, ela está evitando apoiar alguma pata ou recusando comida?",
+					"efeitos": {
+						"pista": "Calma suspeita mascarando dor localizada",
+						"confianca": 1
+					},
+					"proximo": "resp_sintomas"
+				},
+				{
+					"id": "lago",
+					"tipo": "contexto",
+					"rotulo": "Ela andou pelo mato alto perto do lago novo?",
+					"texto_jogador": "A Capi tem ficado na vegetação alta perto do lago ou perto das obras do campus?",
+					"efeitos": {
+						"pista": "Circulou em área de mato alto e entulho próximo ao lago",
+						"hipotese": "Ferida infectada + infestação por carrapatos"
+					},
+					"proximo": "resp_lago"
+				},
+				{
+					"id": "acolher_capi",
+					"tipo": "acolhimento",
+					"rotulo": "Vamos pedir calma à plateia e cuidar da Capi sem pressa.",
+					"texto_jogador": "Pode tranquilizar o pessoal lá fora, Dona Rita. Vamos atender a Capi com toda a calma.",
+					"efeitos": {
+						"confianca": 1,
+						"estresse": -1
+					},
+					"proximo": "resp_acolher"
+				}
+			]
+		},
+		"resp_sintomas": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "preocupado",
+					"anim": "falar",
+					"texto": "Ela continua toda serena, com o passarinho nas costas, mas quase não tocou no capim e está poupando a pata da frente."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "falando",
+					"anim": "falar",
+					"texto": "Animais silvestres costumam mascarar a dor até o limite. Primeiro acalme a Capi para ela baixar a guarda."
+				}
+			]
+		},
+		"resp_lago": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "falando",
+					"anim": "falar",
+					"texto": "Sim! Com o mato alto depois da chuva apareceu muito carrapato na beira do lago, e havia uns galhos quebrados por lá."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "neutro",
+					"anim": "falar",
+					"texto": "Galhos e carrapatos... fique atento a mais de um problema ao mesmo tempo!"
+				}
+			]
+		},
+		"resp_acolher": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "sorrindo",
+					"anim": "acenar",
+					"texto": "Já avisei aos alunos para falarem baixinho! A Capi adora gente tranquila."
+				},
+				{
+					"quem": "protagonista",
+					"nome": "",
+					"expressao": "neutro",
+					"anim": "idle",
+					"sem_retrato": true,
+					"texto": "* O ambiente da clínica fica sereno. O passarinho dá um piu suave."
+				}
+			]
+		},
+		"encerramento": {
+			"falas": [
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "sorrindo",
+					"anim": "acenar",
+					"texto": "Este é o grande atendimento da semana: primeiro ACALME a Capi, depois use EXAMINAR e FERRAMENTAS, e só então carimbe a alta!"
+				}
+			]
+		}
+	}
+}

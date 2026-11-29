@@ -1,0 +1,185 @@
+{
+	"id": "triagem_tigre",
+	"caso_id": "tigre",
+	"tutor_id": "rita",
+	"tutor_nome": "Dona Rita",
+	"paciente_nome": "Tigre",
+	"estresse_inicial_base": 3,
+	"inicio": "chegada",
+	"nos": {
+		"chegada": {
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "",
+					"expressao": "neutro",
+					"anim": "idle",
+					"sem_retrato": true,
+					"texto": "* Dona Rita entra segurando uma caixa de transporte que balança com um chiado bravo lá dentro."
+				},
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "preocupado",
+					"anim": "falar",
+					"texto": "Olha quem eu trouxe, doutorzinho! O Tigre apareceu mancando e todo emburrado lá perto do estacionamento."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "falando",
+					"anim": "falar",
+					"texto": "O Tigre tem temperamento bravo: toque brusco irrita ele rapidinho. Pergunte bem à Dona Rita!"
+				}
+			],
+			"proximo": "perguntas"
+		},
+		"perguntas": {
+			"titulo_opcoes": "Anamnese do Tigre — escolha suas perguntas",
+			"max_escolhas": 2,
+			"proximo_apos_escolhas": "encerramento",
+			"opcoes": [
+				{
+					"id": "pata",
+					"tipo": "clinica",
+					"rotulo": "A pata dele está inchada, quente ou com alguma ferida?",
+					"texto_jogador": "A senhora chegou a notar se a pata está inchada, quente ou com alguma ferida?",
+					"efeitos": {
+						"pista": "Inchaço quente na pata dianteira",
+						"confianca": 1
+					},
+					"proximo": "resp_pata"
+				},
+				{
+					"id": "campus",
+					"tipo": "contexto",
+					"rotulo": "Aconteceu alguma briga com os gatos do estacionamento?",
+					"texto_jogador": "Dona Rita, houve alguma briga com outros gatos no estacionamento ultimamente?",
+					"efeitos": {
+						"pista": "Envolveu-se em briga no estacionamento",
+						"hipotese": "Abscesso por mordedura"
+					},
+					"proximo": "resp_campus"
+				},
+				{
+					"id": "acolher",
+					"tipo": "acolhimento",
+					"rotulo": "Obrigado por trazer ele, Dona Rita! Vamos ir devagar com o Tigre.",
+					"texto_jogador": "Que bom que a senhora trouxe ele logo, Dona Rita. Vamos respeitar o espaço dele.",
+					"efeitos": {
+						"confianca": 1,
+						"estresse": -1
+					},
+					"proximo": "resp_acolher"
+				},
+				{
+					"id": "armadilha",
+					"tipo": "armadilha",
+					"rotulo": "Se ele está mancando, certeza que quebrou a pata — vamos logo engessar!",
+					"texto_jogador": "Se está mancando assim deve ser fratura, melhor já conter firme para imobilizar.",
+					"efeitos": {
+						"confianca": -1,
+						"estresse": 2
+					},
+					"proximo": "resp_armadilha"
+				}
+			]
+		},
+		"resp_pata": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "falando",
+					"anim": "falar",
+					"texto": "Quando fui dar ração perto da cantina, vi a patinha da frente bem inchada e quentinha! Ele nem deixou eu encostar."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "neutro",
+					"anim": "falar",
+					"texto": "Inchaço quente e doloroso é sinal clássico de inflamação local. Anotado no Prontuário."
+				}
+			]
+		},
+		"resp_campus": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "sorrindo",
+					"anim": "falar",
+					"texto": "Menino, ontem à noite foi uma gritaria atrás do estacionamento! O pessoal da portaria disse que o Tigre botou dois gatos pra correr."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "falando",
+					"anim": "falar",
+					"texto": "Briga de rua quase sempre deixa mordedura escondida sob o pelo..."
+				}
+			]
+		},
+		"resp_acolher": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "sorrindo",
+					"anim": "acenar",
+					"texto": "É disso que ele gosta! Ele faz cara de brabo, mas com um petisco e paciência vira um doce."
+				},
+				{
+					"quem": "protagonista",
+					"nome": "",
+					"expressao": "neutro",
+					"anim": "idle",
+					"sem_retrato": true,
+					"texto": "* Dona Rita conversa baixinho com a caixa. O chiado do Tigre diminui um pouco."
+				}
+			]
+		},
+		"resp_armadilha": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "Dona Rita",
+					"expressao": "surpreso",
+					"anim": "falar",
+					"texto": "Calma aí, doutor! Se tentar segurar o Tigre à força ele vai virar um redemoinho de unha!"
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "preocupado",
+					"anim": "falar",
+					"texto": "Nunca feche diagnóstico antes de examinar, residente. E contenção brusca só dispara o estresse."
+				}
+			]
+		},
+		"encerramento": {
+			"falas": [
+				{
+					"quem": "rita",
+					"nome": "",
+					"expressao": "neutro",
+					"anim": "idle",
+					"sem_retrato": true,
+					"texto": "* Tigre sai da caixa protegendo a pata dianteira, com a sobrancelha franzida."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "sorrindo",
+					"anim": "falar",
+					"texto": "Lembre-se: pacientes bravos respondem bem a petisco e distância respeitosa. Boa sorte!"
+				}
+			]
+		}
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"aviso_clinico": "Casos baseados em clínica real com adaptações lúdicas. Validar com professor/preceptor de Medicina Veterinária da UNIFOR.",
+	"pacientes": {
+		"fibonacci": {
+			"id": "fibonacci",
+			"nome": "Fibonacci",
+			"especie": "Gato adulto SRD (cinza)",
+			"temperamento": "estoico",
+			"sprite_id": "fibonacci",
+			"tutor_id": "euler"
+		},
+		"tigre": {
+			"id": "tigre",
+			"nome": "Tigre",
+			"especie": "Gato macho resgatado (laranja)",
+			"temperamento": "bravo",
+			"sprite_id": "tigre",
+			"tutor_id": "rita"
+		},
+		"capi": {
+			"id": "capi",
+			"nome": "Capi",
+			"especie": "Capivara adulta (moradora do campus)",
+			"temperamento": "estoico",
+			"sprite_id": "capivara",
+			"tutor_id": "rita",
+			"chefe": true
+		}
+	}
+}

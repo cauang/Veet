@@ -1,0 +1,21 @@
+{
+	"aviso_clinico": "Condutas descritas de forma educativa sem dosagens. Validar com docente de Medicina Veterinária da UNIFOR.",
+	"validacao_clinica_pendente": true,
+	"tratamentos": {
+		"fibonacci": {
+			"correto": "Radiografia, remoção do corpo estranho e analgesia",
+			"parcial": "Hidratação e observação com encaminhamento para imagem",
+			"errados": ["Apenas antiemético", "Dieta leve sem investigar"]
+		},
+		"tigre": {
+			"correto": "Drenagem e limpeza, antibiótico e analgesia",
+			"parcial": "Limpeza local e analgesia sem antibiótico",
+			"errados": ["Apenas analgésico", "Imobilizar como fratura"]
+		},
+		"capi": {
+			"correto": "Limpeza da ferida, antibiótico, antiparasitário e analgesia",
+			"parcial": "Tratar apenas a ferida sem controle dos carrapatos",
+			"errados": ["Apenas antiparasitário ignorando a ferida"]
+		}
+	}
+}
