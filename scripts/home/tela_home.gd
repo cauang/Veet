@@ -9,6 +9,7 @@ extends Control
 
 # Caixa de confirmacao estilizada (fechar jogo / novo jogo sobre save).
 const CAIXA_CONFIRMACAO: PackedScene = preload("res://scenes/componentes/caixa_confirmacao.tscn")
+const PAINEL_CREDITOS: PackedScene = preload("res://scenes/componentes/painel_creditos.tscn")
 const TEX_BOTAO_SECUNDARIO: Texture2D = preload("res://assets/home/ui/botao_normal.png")
 const TEX_BOTAO_SECUNDARIO_SEL: Texture2D = preload("res://assets/home/ui/botao_selecionado.png")
 
@@ -64,6 +65,8 @@ const COR_BOTAO_APAGADO := Color(1, 1, 1, 1)
 var audio: Node
 var _confirmacao_fechar: CaixaConfirmacao
 var _confirmacao_novo_jogo: CaixaConfirmacao
+var _painel_creditos: Control
+var _btn_creditos: Button
 var _tem_save := false
 var _ignorar_foco := false
 var _velocidade_abertura := 1.0
@@ -82,6 +85,7 @@ func _ready() -> void:
 	audio = get_node("/root/GerenciadorAudio")
 	letras = [letra_v, letra_e1, letra_e2, letra_t]
 	_configurar_botoes_menu()
+	_criar_botao_creditos()
 	_conectar_sinais()
 	_preparar_estado_inicial()
 	_iniciar_ambiente()
@@ -283,6 +287,8 @@ func _iniciar_abertura() -> void:
 	_anim(alma, "modulate:a", 1.0, 0.6, 10.5)
 	_anim(dica, "modulate:a", 1.0, 0.8, 10.7)
 	_anim(versao, "modulate:a", 1.0, 0.8, 10.7)
+	if _btn_creditos != null:
+		_anim(_btn_creditos, "modulate:a", 1.0, 0.8, 10.7)
 	# Sons: piu do passarinho com a Capivara, sino e musica quando o ambulatorio surge
 	_som_em(0.4, &"piu")
 	_som_em(1.5, &"piu_piu")
@@ -484,3 +490,33 @@ func _on_confirmar_fechar() -> void:
 	var gerenciador = get_node("/root/GerenciadorConfiguracoes")
 	gerenciador.salvar()
 	get_tree().quit()
+
+
+func _criar_botao_creditos() -> void:
+	_btn_creditos = Button.new()
+	_btn_creditos.text = "CRÉDITOS"
+	_btn_creditos.position = Vector2(1140, 686)
+	_btn_creditos.size = Vector2(124, 26)
+	_btn_creditos.focus_mode = Control.FOCUS_NONE
+	_btn_creditos.flat = true
+	_btn_creditos.modulate.a = 0.0
+	_btn_creditos.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_btn_creditos.add_theme_font_override("font", preload("res://assets/fontes/PressStart2P-Regular.ttf"))
+	_btn_creditos.add_theme_font_size_override("font_size", 10)
+	_btn_creditos.add_theme_color_override("font_color", Color(0.91, 0.85, 0.72, 0.9))
+	_btn_creditos.add_theme_color_override("font_hover_color", Color(0.949, 0.839, 0.459, 1.0))
+	_btn_creditos.pressed.connect(_on_creditos)
+	_btn_creditos.mouse_entered.connect(func() -> void:
+		if _menu_pronto:
+			audio.hover())
+	add_child(_btn_creditos)
+
+
+func _on_creditos() -> void:
+	if not _menu_pronto:
+		return
+	audio.clique()
+	if _painel_creditos == null:
+		_painel_creditos = PAINEL_CREDITOS.instantiate()
+		add_child(_painel_creditos)
+	_painel_creditos.call("abrir")

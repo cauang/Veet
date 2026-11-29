@@ -433,7 +433,7 @@ func _posicionar_cursor() -> void:
 func _unhandled_input(evento: InputEvent) -> void:
 	match estado:
 		Estado.MENU:
-			if _eh_tecla(evento, KEY_TAB) or _eh_tecla(evento, KEY_P):
+			if _eh_tecla(evento, KEY_TAB) or _eh_tecla(evento, KEY_P) or _eh_gamepad(evento, JOY_BUTTON_Y):
 				_abrir_prontuario()
 			elif evento.is_action_pressed("ui_left") or _eh_tecla(evento, KEY_A):
 				_mover_menu(wrapi(_indice_menu - 1, 0, _acoes_ativas.size()))
@@ -497,6 +497,10 @@ func _clique(evento: InputEvent) -> bool:
 
 func _eh_tecla(evento: InputEvent, tecla: Key) -> bool:
 	return evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == tecla
+
+
+func _eh_gamepad(evento: InputEvent, botao: JoyButton) -> bool:
+	return evento is InputEventJoypadButton and evento.pressed and evento.button_index == botao
 
 
 func _on_botao_hover(i: int) -> void:
@@ -1073,6 +1077,15 @@ func _dizer(texto: String, depois: Callable) -> void:
 
 
 func _digitar(texto: String) -> void:
+	var vel := VELOCIDADE_TEXTO
+	var cfg := get_node_or_null("/root/GerenciadorConfiguracoes")
+	if cfg != null:
+		var grande: Variant = cfg.call("config_get", "acessibilidade.texto_grande")
+		if grande is bool and grande:
+			texto_caixa.add_theme_font_size_override("font_size", 16)
+			vel *= 1.5
+		else:
+			texto_caixa.add_theme_font_size_override("font_size", 14)
 	texto_caixa.text = texto
 	texto_caixa.visible_characters = 0
 	_ultimo_caractere = 0
@@ -1080,7 +1093,7 @@ func _digitar(texto: String) -> void:
 	if _tween_texto != null and _tween_texto.is_valid():
 		_tween_texto.kill()
 	_tween_texto = create_tween()
-	_tween_texto.tween_method(_ao_digitar, 0, texto.length(), maxf(texto.length() / VELOCIDADE_TEXTO, 0.05))
+	_tween_texto.tween_method(_ao_digitar, 0, texto.length(), maxf(texto.length() / vel, 0.05))
 	_tween_texto.finished.connect(_fim_digitar)
 
 

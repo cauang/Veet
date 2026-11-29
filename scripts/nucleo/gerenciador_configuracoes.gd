@@ -21,6 +21,11 @@ const PADROES := {
 		"largura": 0, # 0 = automatico: a janela abre maximizada e se adapta a tela
 		"altura": 0,
 	},
+	"acessibilidade": {
+		"modo_assistido": false,
+		"reduzir_tremores": false,
+		"texto_grande": false,
+	},
 	"idioma": "pt_br",
 }
 
@@ -47,8 +52,16 @@ func _carregar() -> void:
 
 	var dados: Variant = JSON.parse_string(texto)
 	if dados is Dictionary:
-		configuracoes = dados
+		_mesclar_padroes(configuracoes, dados)
 		_migrar()
+
+
+func _mesclar_padroes(destino: Dictionary, origem: Dictionary) -> void:
+	for chave in origem.keys():
+		if destino.has(chave) and destino[chave] is Dictionary and origem[chave] is Dictionary:
+			_mesclar_padroes(destino[chave], origem[chave])
+		else:
+			destino[chave] = origem[chave]
 
 
 func _migrar() -> void:

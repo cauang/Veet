@@ -466,7 +466,7 @@ theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("fonte")
 theme_override_font_sizes/font_size = 8
-text = "v0.1 · CAPIVARA STUDIOS"
+text = "v1.0 · CAPIVARA STUDIOS"
 vertical_alignment = 1
 
 [node name="Estudio" type="Control" parent="." unique_id=1974855568]
