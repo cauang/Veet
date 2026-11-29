@@ -12,8 +12,9 @@ extends Control
 ## Todo o conteudo (acoes, pistas, progresso, textos) vem de
 ## data/batalha/<paciente_id>.json. Para outro paciente, troque `paciente_id`.
 
-enum Estado { MENU, SUBMENU, TEXTO, ESQUIVA, FIM }
+enum Estado { MENU, SUBMENU, TEXTO, ESQUIVA, PRONTUARIO, FIM }
 
+const CENA_PRONTUARIO: PackedScene = preload("res://scenes/prontuario/prontuario.tscn")
 const ORDEM_ACOES: Array[String] = ["tratamento", "analisar", "carinho", "diagnostico"]
 const ROTULOS := {
 	"tratamento": "TRATAMENTO",
@@ -46,7 +47,10 @@ var estado := Estado.MENU
 var progresso := 0
 var estresse := 0
 var pistas: Array[String] = []
+var diario_padroes: Array[Dictionary] = []
 var diagnostico_confirmado := false
+var diagnostico_id := ""
+var tratamento_parcial := false
 var erros := 0
 
 var _usados: Dictionary = {}
@@ -62,6 +66,10 @@ var _depois_do_texto := Callable()
 var _audio: Node
 var _estado_anterior := "neutro"
 var _confirmacao_saida: CaixaConfirmacao
+var _prontuario: Control
+var _btn_prontuario: Button
+var _ultimo_padrao_id := ""
+var _ultimo_padrao_nome := ""
 var _ultimo_caractere := 0
 var _estilo_normal: StyleBoxFlat
 var _estilo_sel: StyleBoxFlat
@@ -78,7 +86,9 @@ func _ready() -> void:
 
 	_criar_estilos()
 	_criar_menu()
+	_criar_prontuario()
 	caixinha.fase_sobrevivida.connect(_on_esquiva_terminou)
+	caixinha.emissor.fase_iniciada.connect(_on_padrao_iniciado)
 	_importar_dados_triagem()
 
 	barra_diagnostico.value = float(progresso)
@@ -147,6 +157,104 @@ func _criar_menu() -> void:
 	_marcar_menu()
 
 
+func _criar_prontuario() -> void:
+	_prontuario = CENA_PRONTUARIO.instantiate()
+	add_child(_prontuario)
+	_prontuario.fechado.connect(_on_prontuario_fechado)
+	_prontuario.diagnostico_enviado.connect(_on_prontuario_diagnostico)
+	_prontuario.tratamento_enviado.connect(_on_prontuario_tratamento)
+
+	_btn_prontuario = Button.new()
+	_btn_prontuario.text = "PRONTUÁRIO [TAB]"
+	_btn_prontuario.position = Vector2(1000, 184)
+	_btn_prontuario.size = Vector2(250, 38)
+	_btn_prontuario.focus_mode = Control.FOCUS_NONE
+	_btn_prontuario.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_btn_prontuario.add_theme_font_override("font", FONTE)
+	_btn_prontuario.add_theme_font_size_override("font_size", 11)
+	var est := StyleBoxFlat.new()
+	est.bg_color = Color(0.06, 0.08, 0.12, 0.92)
+	est.border_color = COR_NORMAL
+	est.set_border_width_all(3)
+	var est_hover := est.duplicate() as StyleBoxFlat
+	est_hover.border_color = COR_SEL
+	_btn_prontuario.add_theme_stylebox_override("normal", est)
+	_btn_prontuario.add_theme_stylebox_override("hover", est_hover)
+	_btn_prontuario.add_theme_stylebox_override("pressed", est_hover)
+	_btn_prontuario.add_theme_color_override("font_color", COR_NORMAL)
+	_btn_prontuario.add_theme_color_override("font_hover_color", COR_SEL)
+	_btn_prontuario.pressed.connect(_abrir_prontuario)
+	add_child(_btn_prontuario)
+
+
+func _abrir_prontuario() -> void:
+	if estado != Estado.MENU and estado != Estado.SUBMENU:
+		return
+	estado = Estado.PRONTUARIO
+	cursor.visible = false
+	_prontuario.abrir({
+		"caso": caso,
+		"pistas": pistas,
+		"diario_padroes": diario_padroes,
+		"diagnostico_confirmado": diagnostico_confirmado,
+		"diagnostico_id": diagnostico_id,
+	})
+
+
+func _on_prontuario_fechado() -> void:
+	if estado == Estado.PRONTUARIO:
+		_voltar_ao_menu(String(caso["texto_estados"][_estado_visual()]))
+
+
+func _on_prontuario_diagnostico(opcao: Dictionary) -> void:
+	_acao = "diagnostico"
+	_escolher_opcao(opcao)
+
+
+func _on_prontuario_tratamento(opcao: Dictionary) -> void:
+	_acao = "tratamento"
+	_escolher_opcao(opcao)
+
+
+func _on_padrao_iniciado(id: String, nome: String) -> void:
+	_ultimo_padrao_id = id
+	_ultimo_padrao_nome = nome
+
+
+func _registrar_padrao_diario() -> void:
+	if _ultimo_padrao_id == "":
+		return
+	for item in diario_padroes:
+		if String(item.get("id", "")) == _ultimo_padrao_id:
+			return
+	var significado := _significado_do_padrao(_ultimo_padrao_id)
+	diario_padroes.append({
+		"id": _ultimo_padrao_id,
+		"nome": _ultimo_padrao_nome,
+		"significado": significado,
+	})
+
+
+func _significado_do_padrao(padrao_id: String) -> String:
+	var caminho := "res://data/padroes_ataque/%s.json" % padrao_id
+	if FileAccess.file_exists(caminho):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(caminho))
+		if d is Dictionary and String(d.get("significado", "")) != "":
+			return String(d["significado"])
+	var mapa := {
+		"ondas_dor": "Dor abdominal",
+		"gotas_cistite": "Dor ao urinar / cistite",
+		"ziguezague": "Prurido (coceira)",
+		"rajada_diagonal": "Estresse / perda de apetite",
+		"dor_localizada": "Dor localizada / abscesso",
+		"bloqueio_uretral": "Obstrução / urgência",
+		"calor_febre": "Febre / desidratação",
+		"bolinhas_racao": "Perda de apetite",
+		"caotico_espiral": "Agitação intensa",
+	}
+	return String(mapa.get(padrao_id, "Sintoma observado na esquiva"))
+
+
 func _marcar_menu() -> void:
 	for i in _botoes.size():
 		var sel := i == _indice_menu and estado == Estado.MENU
@@ -178,7 +286,9 @@ func _posicionar_cursor() -> void:
 func _unhandled_input(evento: InputEvent) -> void:
 	match estado:
 		Estado.MENU:
-			if evento.is_action_pressed("ui_left") or evento.is_action_pressed("ui_right"):
+			if _eh_tecla(evento, KEY_TAB) or _eh_tecla(evento, KEY_P):
+				_abrir_prontuario()
+			elif evento.is_action_pressed("ui_left") or evento.is_action_pressed("ui_right"):
 				_mover_menu(_indice_menu ^ 1)       # troca de coluna na mesma linha
 			elif evento.is_action_pressed("ui_up") or evento.is_action_pressed("ui_down"):
 				_mover_menu((_indice_menu + 2) % ORDEM_ACOES.size())   # troca de linha
@@ -189,7 +299,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 			else:
 				return
 		Estado.SUBMENU:
-			if evento.is_action_pressed("ui_up"):
+			if _eh_tecla(evento, KEY_TAB) or _eh_tecla(evento, KEY_P):
+				_abrir_prontuario()
+			elif evento.is_action_pressed("ui_up"):
 				_mover_sub(-1)
 			elif evento.is_action_pressed("ui_down"):
 				_mover_sub(1)
@@ -231,6 +343,10 @@ func _pedir_saida() -> void:
 
 func _clique(evento: InputEvent) -> bool:
 	return evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT
+
+
+func _eh_tecla(evento: InputEvent, tecla: Key) -> bool:
+	return evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == tecla
 
 
 func _on_botao_hover(i: int) -> void:
@@ -386,11 +502,15 @@ func _escolher_opcao(opcao: Dictionary) -> void:
 		"diagnostico":
 			if opcao.get("correta", false):
 				diagnostico_confirmado = true
+				diagnostico_id = String(opcao.get("id", ""))
 			else:
 				ganho = 0
 				erros += 1
 		"tratamento":
-			if not opcao.get("correto", false):
+			if opcao.get("parcial", false):
+				tratamento_parcial = true
+				ganho = 100 - progresso
+			elif not opcao.get("correto", false):
 				ganho = 0
 				erros += 1
 			elif opcao.get("conclui_caso", false):
@@ -462,6 +582,7 @@ func _iniciar_esquiva(padrao: String, duracao: float, intensidade: float) -> voi
 
 func _on_esquiva_terminou() -> void:
 	caixinha.encerrar_esquiva()
+	_registrar_padrao_diario()
 	_voltar_ao_menu(String(caso["texto_estados"][_estado_visual()]))
 
 
@@ -509,6 +630,7 @@ func _guardar_resultado() -> void:
 		"vinculo": vinculo,
 		"vinculo_max": vinculo_max,
 		"estresse": estresse,
+		"tratamento_parcial": tratamento_parcial,
 	}
 	resultado["nota"] = GerenciadorProgresso.calcular_nota(resultado)
 	GerenciadorCenas.dados_partida = resultado
