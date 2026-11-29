@@ -37,6 +37,7 @@ const VELOCIDADE_TEXTO := 46.0
 @onready var paciente: TextureRect = %Paciente
 @onready var caixinha = %Caixinha
 @onready var texto_caixa: Label = %TextoCaixa
+@onready var scroll_opcoes: ScrollContainer = %ScrollOpcoes
 @onready var lista: VBoxContainer = %ListaOpcoes
 @onready var menu: GridContainer = %Menu
 @onready var cursor: TextureRect = %Cursor
@@ -73,9 +74,12 @@ var _estado_anterior := "neutro"
 var _patinha_aliviada := false
 var _confirmacao_saida: CaixaConfirmacao
 var _prontuario: Control
+var _camada_prontuario: CanvasLayer
 var _btn_prontuario: Button
+var _painel_fase_chefe: PanelContainer
 var _lbl_fase_chefe: Label
 var _lbl_placeholder: Label
+var _painel_tutorial: PanelContainer
 var _lbl_tutorial: Label
 var _ultimo_padrao_id := ""
 var _ultimo_padrao_nome := ""
@@ -233,8 +237,13 @@ func _criar_menu() -> void:
 
 
 func _criar_prontuario() -> void:
+	# CanvasLayer dedicado garante que a ficha do TAB sempre fique acima da Caixinha (Node2D) e do HUD.
+	_camada_prontuario = CanvasLayer.new()
+	_camada_prontuario.layer = 30
+	add_child(_camada_prontuario)
+
 	_prontuario = CENA_PRONTUARIO.instantiate()
-	add_child(_prontuario)
+	_camada_prontuario.add_child(_prontuario)
 	_prontuario.fechado.connect(_on_prontuario_fechado)
 	_prontuario.diagnostico_enviado.connect(_on_prontuario_diagnostico)
 	_prontuario.tratamento_enviado.connect(_on_prontuario_tratamento)
@@ -263,18 +272,17 @@ func _criar_prontuario() -> void:
 
 
 func _criar_selo_chefe_e_placeholder() -> void:
+	_painel_fase_chefe = _criar_painel_hud(Vector2(24, 82), 316.0, COR_SEL)
+	_painel_fase_chefe.visible = false
 	_lbl_fase_chefe = Label.new()
-	_lbl_fase_chefe.position = Vector2(24, 18)
-	_lbl_fase_chefe.size = Vector2(360, 44)
-	_lbl_fase_chefe.add_theme_font_override("font", FONTE)
-	_lbl_fase_chefe.add_theme_font_size_override("font_size", 11)
-	_lbl_fase_chefe.add_theme_color_override("font_color", COR_SEL)
-	_lbl_fase_chefe.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	_lbl_fase_chefe.add_theme_constant_override("shadow_offset_x", 2)
-	_lbl_fase_chefe.add_theme_constant_override("shadow_offset_y", 2)
+	_lbl_fase_chefe.custom_minimum_size = Vector2(288.0, 0)
 	_lbl_fase_chefe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_fase_chefe.visible = false
-	add_child(_lbl_fase_chefe)
+	_lbl_fase_chefe.add_theme_font_override("font", FONTE)
+	_lbl_fase_chefe.add_theme_font_size_override("font_size", 10)
+	_lbl_fase_chefe.add_theme_color_override("font_color", COR_SEL)
+	_lbl_fase_chefe.add_theme_constant_override("line_spacing", 6)
+	_painel_fase_chefe.get_child(0).add_child(_lbl_fase_chefe)
+	add_child(_painel_fase_chefe)
 
 	_lbl_placeholder = Label.new()
 	_lbl_placeholder.position = Vector2(460, 240)
@@ -286,44 +294,65 @@ func _criar_selo_chefe_e_placeholder() -> void:
 	_lbl_placeholder.visible = false
 	add_child(_lbl_placeholder)
 
+	_painel_tutorial = _criar_painel_hud(Vector2(24, 82), 316.0, Color(0.659, 0.835, 0.729))
+	_painel_tutorial.visible = false
 	_lbl_tutorial = Label.new()
-	_lbl_tutorial.position = Vector2(24, 18)
-	_lbl_tutorial.size = Vector2(410, 74)
+	_lbl_tutorial.custom_minimum_size = Vector2(288.0, 0)
 	_lbl_tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_tutorial.add_theme_font_override("font", FONTE)
-	_lbl_tutorial.add_theme_font_size_override("font_size", 10)
+	_lbl_tutorial.add_theme_font_size_override("font_size", 9)
 	_lbl_tutorial.add_theme_color_override("font_color", Color(0.659, 0.835, 0.729))
-	_lbl_tutorial.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.92))
-	_lbl_tutorial.add_theme_constant_override("shadow_offset_x", 2)
-	_lbl_tutorial.add_theme_constant_override("shadow_offset_y", 2)
 	_lbl_tutorial.add_theme_constant_override("line_spacing", 6)
-	_lbl_tutorial.visible = false
-	add_child(_lbl_tutorial)
+	_painel_tutorial.get_child(0).add_child(_lbl_tutorial)
+	add_child(_painel_tutorial)
 
 	_atualizar_selo_chefe()
 
 
+func _criar_painel_hud(pos: Vector2, largura: float, cor_borda: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.position = pos
+	p.custom_minimum_size = Vector2(largura, 0)
+	p.size = Vector2(largura, 0)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var est := StyleBoxFlat.new()
+	est.bg_color = Color(0.03, 0.04, 0.07, 0.86)
+	est.border_color = cor_borda
+	est.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", est)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 12)
+	m.add_theme_constant_override("margin_top", 10)
+	m.add_theme_constant_override("margin_right", 12)
+	m.add_theme_constant_override("margin_bottom", 10)
+	p.add_child(m)
+	return p
+
+
 func _atualizar_tutorial() -> void:
-	if _lbl_tutorial == null:
+	if _painel_tutorial == null or _lbl_tutorial == null:
 		return
 	if paciente_id != "fibonacci" or _eh_chefe_multifase() or progresso >= 100:
-		_lbl_tutorial.visible = false
+		_painel_tutorial.visible = false
 		return
-	_lbl_tutorial.visible = true
+	_painel_tutorial.visible = true
 	if diagnostico_confirmado:
 		_lbl_tutorial.text = "Dra. Helena: \"Diagnóstico fechado! Aplique o TRATAMENTO correto para dar alta.\""
 	elif pistas.size() >= 2:
-		_lbl_tutorial.text = "Dra. Helena: \"Boas pistas! Agora abra DIAGNÓSTICO ou o PRONTUÁRIO [TAB] para fechar o quadro.\""
+		_lbl_tutorial.text = "Dra. Helena: \"Boas pistas! Abra DIAGNÓSTICO ou o PRONTUÁRIO [TAB] para fechar o quadro.\""
 	else:
 		_lbl_tutorial.text = "Dra. Helena: \"Use EXAMINAR ou FERRAMENTA para reunir pistas. ACALMAR facilita a esquiva!\""
 
 
 func _atualizar_selo_chefe() -> void:
+	if _painel_fase_chefe == null:
+		return
 	if not _eh_chefe_multifase():
-		_lbl_fase_chefe.visible = false
+		_painel_fase_chefe.visible = false
 		return
 	var fase := _fase_chefe_atual()
-	_lbl_fase_chefe.visible = true
+	_painel_fase_chefe.visible = true
 	_lbl_fase_chefe.text = "CHEFE · FASE %d/%d\n%s" % [
 		_fase_chefe_idx + 1,
 		_fases_chefe.size(),
@@ -422,7 +451,13 @@ func _posicionar_cursor() -> void:
 		cursor.visible = true
 	elif estado == Estado.SUBMENU and _indice_sub < _rotulos_sub.size():
 		var l := _rotulos_sub[_indice_sub]
-		cursor.global_position = l.global_position + Vector2(-34, (l.size.y - cursor.size.y) / 2.0)
+		scroll_opcoes.ensure_control_visible(l)
+		await get_tree().process_frame
+		if not is_inside_tree() or estado != Estado.SUBMENU or _indice_sub >= _rotulos_sub.size():
+			return
+		var rect_vis := scroll_opcoes.get_global_rect()
+		var alvo_y := l.global_position.y + minf(l.size.y, 26.0) * 0.5 - cursor.size.y * 0.5
+		cursor.global_position = Vector2(l.global_position.x - 32.0, clampf(alvo_y, rect_vis.position.y, rect_vis.end.y - cursor.size.y))
 		cursor.visible = true
 	else:
 		cursor.visible = false
@@ -552,7 +587,7 @@ func _mover_sub(passo: int) -> void:
 
 func _voltar_ao_menu(texto := "") -> void:
 	estado = Estado.MENU
-	lista.visible = false
+	scroll_opcoes.visible = false
 	texto_caixa.visible = true
 	menu.modulate.a = 1.0
 	if _btn_prontuario != null:
@@ -613,12 +648,14 @@ func _montar_lista() -> void:
 		elif feito and _acao in ["analisar", "ferramenta", "carinho"]:
 			sufixo = "  (feito)"
 		l.text = String(opcao["rotulo"]) + sufixo
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_font_override("font", FONTE)
-		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_constant_override("line_spacing", 6)
 		l.add_theme_color_override("font_color", COR_USADO if (feito or bloqueada) else Color.WHITE)
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.custom_minimum_size = Vector2(0, 32)
+		l.custom_minimum_size = Vector2(0, 28)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var indice := _rotulos_sub.size()
@@ -629,12 +666,14 @@ func _montar_lista() -> void:
 
 	var titulo := Label.new()
 	titulo.text = "* " + String(caso["acoes"][_acao]["titulo"]).to_upper()
+	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titulo.add_theme_font_override("font", FONTE)
-	titulo.add_theme_font_size_override("font_size", 11)
+	titulo.add_theme_font_size_override("font_size", 10)
 	titulo.add_theme_color_override("font_color", COR_SEL)
 	lista.add_child(titulo)
 	lista.move_child(titulo, 0)
-	lista.visible = true
+	scroll_opcoes.scroll_vertical = 0
+	scroll_opcoes.visible = true
 	_marcar_sub()
 
 
@@ -662,7 +701,7 @@ func _escolher_opcao(opcao: Dictionary) -> void:
 		return
 
 	_som("confirmar")
-	lista.visible = false
+	scroll_opcoes.visible = false
 	texto_caixa.visible = true
 	cursor.visible = false
 
@@ -981,7 +1020,7 @@ func _reduzir_tremores() -> bool:
 func _iniciar_esquiva(padrao: String, duracao: float, intensidade: float) -> void:
 	estado = Estado.ESQUIVA
 	texto_caixa.visible = false
-	lista.visible = false
+	scroll_opcoes.visible = false
 	cursor.visible = false
 	menu.modulate.a = 0.4
 	if _btn_prontuario != null:
@@ -1070,7 +1109,7 @@ func _guardar_resultado() -> void:
 func _dizer(texto: String, depois: Callable) -> void:
 	estado = Estado.TEXTO
 	_depois_do_texto = depois
-	lista.visible = false
+	scroll_opcoes.visible = false
 	texto_caixa.visible = true
 	cursor.visible = false
 	_digitar(texto)
@@ -1078,14 +1117,15 @@ func _dizer(texto: String, depois: Callable) -> void:
 
 func _digitar(texto: String) -> void:
 	var vel := VELOCIDADE_TEXTO
+	var tam := 13 if texto.length() <= 140 else (11 if texto.length() <= 230 else 10)
 	var cfg := get_node_or_null("/root/GerenciadorConfiguracoes")
 	if cfg != null:
 		var grande: Variant = cfg.call("config_get", "acessibilidade.texto_grande")
 		if grande is bool and grande:
-			texto_caixa.add_theme_font_size_override("font_size", 16)
+			tam = mini(tam + 2, 15)
 			vel *= 1.5
-		else:
-			texto_caixa.add_theme_font_size_override("font_size", 14)
+	texto_caixa.add_theme_font_size_override("font_size", tam)
+	texto_caixa.add_theme_constant_override("line_spacing", 8 if tam >= 12 else 6)
 	texto_caixa.text = texto
 	texto_caixa.visible_characters = 0
 	_ultimo_caractere = 0

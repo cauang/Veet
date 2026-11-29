@@ -75,37 +75,40 @@ func _criar_painel_opcoes() -> void:
 	_painel_opcoes.anchor_top = 1.0
 	_painel_opcoes.anchor_right = 1.0
 	_painel_opcoes.anchor_bottom = 1.0
-	_painel_opcoes.offset_left = 120.0
-	_painel_opcoes.offset_top = -470.0
-	_painel_opcoes.offset_right = -120.0
+	_painel_opcoes.offset_left = 88.0
+	_painel_opcoes.offset_right = -88.0
 	_painel_opcoes.offset_bottom = -224.0
+	_painel_opcoes.offset_top = -224.0
 	_painel_opcoes.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_painel_opcoes.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(0.03, 0.04, 0.07, 0.95)
+	estilo.bg_color = Color(0.03, 0.04, 0.07, 0.96)
 	estilo.border_color = COR_BORDA_NORMAL
 	estilo.set_border_width_all(4)
 	_painel_opcoes.add_theme_stylebox_override("panel", estilo)
 
 	var margem := MarginContainer.new()
-	margem.add_theme_constant_override("margin_left", 22)
-	margem.add_theme_constant_override("margin_top", 16)
-	margem.add_theme_constant_override("margin_right", 22)
-	margem.add_theme_constant_override("margin_bottom", 16)
+	margem.add_theme_constant_override("margin_left", 20)
+	margem.add_theme_constant_override("margin_top", 14)
+	margem.add_theme_constant_override("margin_right", 20)
+	margem.add_theme_constant_override("margin_bottom", 14)
 	_painel_opcoes.add_child(margem)
 
 	var coluna := VBoxContainer.new()
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	coluna.add_theme_constant_override("separation", 10)
 	margem.add_child(coluna)
 
 	_titulo_opcoes = Label.new()
+	_titulo_opcoes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_titulo_opcoes.add_theme_font_override("font", FONTE)
-	_titulo_opcoes.add_theme_font_size_override("font_size", 12)
+	_titulo_opcoes.add_theme_font_size_override("font_size", 11)
 	_titulo_opcoes.add_theme_color_override("font_color", COR_SEL)
 	coluna.add_child(_titulo_opcoes)
 
 	_lista_opcoes = VBoxContainer.new()
+	_lista_opcoes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lista_opcoes.add_theme_constant_override("separation", 8)
 	coluna.add_child(_lista_opcoes)
 
@@ -168,12 +171,12 @@ func mostrar_opcoes(opcoes: Array, titulo := "O que você pergunta?") -> void:
 		btn.text = "  %s%s" % [tag, String(op.get("rotulo", "..."))]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.custom_minimum_size = Vector2(0, 44)
+		btn.custom_minimum_size = Vector2(0, 38)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.add_theme_font_override("font", FONTE)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.add_theme_font_size_override("font_size", 11)
 		btn.mouse_entered.connect(_on_opcao_hover.bind(i))
 		btn.pressed.connect(_confirmar_opcao.bind(i))
 		_lista_opcoes.add_child(btn)
@@ -181,6 +184,18 @@ func mostrar_opcoes(opcoes: Array, titulo := "O que você pergunta?") -> void:
 
 	_painel_opcoes.visible = true
 	_atualizar_visual_opcoes()
+	_ajustar_posicao_opcoes()
+
+
+func _ajustar_posicao_opcoes() -> void:
+	# Reposiciona o painel de opcoes logo acima da caixa de dialogo (sem nunca sobrepor).
+	await get_tree().process_frame
+	if not is_inside_tree() or _painel_opcoes == null or not _painel_opcoes.visible:
+		return
+	var altura_painel := maxf(painel.size.y, 184.0)
+	var base := -(altura_painel + 38.0)
+	_painel_opcoes.offset_bottom = base
+	_painel_opcoes.offset_top = base - _painel_opcoes.get_combined_minimum_size().y
 
 
 func _esconder_opcoes() -> void:
@@ -302,14 +317,18 @@ func _proxima_fala() -> void:
 		_tween.kill()
 	var total := texto.text.length()
 	var vel := velocidade_texto
+	var tam_fonte := 15 if total <= 130 else (13 if total <= 200 else 12)
 	var cfg := get_node_or_null("/root/GerenciadorConfiguracoes")
 	if cfg != null:
 		var grande: Variant = cfg.call("config_get", "acessibilidade.texto_grande")
 		if grande is bool and grande:
-			texto.add_theme_font_size_override("font_size", 18)
+			tam_fonte += 2
 			vel *= 1.5
-		else:
-			texto.add_theme_font_size_override("font_size", 16)
+	texto.add_theme_font_size_override("font_size", tam_fonte)
+	texto.add_theme_constant_override("line_spacing", 8 if tam_fonte <= 14 else 10)
+	# Reinicia altura minima do painel para ele crescer para cima so quando necessario.
+	painel.offset_top = -208.0
+	painel.offset_bottom = -24.0
 	var duracao := maxf(total / vel, 0.05)
 	_tween = create_tween()
 	_tween.tween_method(_ao_digitar, 0, total, duracao)
