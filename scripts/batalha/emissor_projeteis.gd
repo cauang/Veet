@@ -7,6 +7,7 @@ extends Node2D
 ## alem de sinalizar efeitos na caixa de batalha (ex.: contracao, bloqueio).
 
 signal fase_iniciada(id: String, nome: String)
+signal subtitulo_fase_alterado(subtitulo: String)
 signal efeito_fase_alterado(efeito_caixa: String, efeito_shader: String)
 signal tempo_alterado(restante: float, total: float)
 signal fase_terminou()
@@ -92,6 +93,8 @@ func iniciar_fase(forcar_id := "", duracao := -1.0, intensidade := 1.0) -> void:
 	var nome := String(definicao.get("nome", id))
 	var efeito_caixa := String(definicao.get("efeito_caixa", ""))
 	var efeito_shader := String(definicao.get("efeito_shader", ""))
+	var subtitulo := String(definicao.get("subtitulo", "Desvie!"))
+	subtitulo_fase_alterado.emit(subtitulo)
 	efeito_fase_alterado.emit(efeito_caixa, efeito_shader)
 	fase_iniciada.emit(id, nome)
 	tempo_alterado.emit(_tempo_restante, _duracao_atual)
@@ -181,6 +184,51 @@ func _emitir(emissao: Dictionary) -> void:
 	var vel_angular := float(emissao.get("velocidade_angular", 0.0))
 
 	match tipo:
+		"onda_azul", "onda_laranja":
+			# Feixe que varre a caixa inteira: Azul = fique parado; Laranja = continue se movendo!
+			var entra_esq := _lado_horizontal(emissao)
+			var x_onda := _limites.position.x - MARGEM if entra_esq > 0 else _limites.end.x + MARGEM
+			var y_centro := _limites.get_center().y
+			var dir_onda := Vector2.RIGHT if entra_esq > 0 else Vector2.LEFT
+			var regra_onda := "se_movendo" if tipo == "onda_azul" else "se_parado"
+			var proj := _pegar_projetil()
+			proj.ativar(
+				Vector2(x_onda, y_centro),
+				dir_onda,
+				velocidade,
+				_tempo_de_travessia(dir_onda, velocidade),
+				_retangulo_saida(),
+				0.0,
+				0.0,
+				tipo,
+				_limites,
+				0,
+				0.0,
+				regra_onda,
+				_limites.size.y
+			)
+			return
+		"petisco":
+			# Coracao/petisco verde-menta benefico dentro da caixa.
+			var px := _valor_faixa(emissao, "x")
+			var py := _valor_faixa(emissao, "y")
+			var proj_p := _pegar_projetil()
+			proj_p.ativar(
+				Vector2(px, py),
+				Vector2.ZERO,
+				0.0,
+				float(emissao.get("duracao_item", 3.4)),
+				_retangulo_saida(),
+				0.0,
+				0.0,
+				"petisco",
+				_limites,
+				0,
+				0.0,
+				"coletavel",
+				0.0
+			)
+			return
 		"foco_local":
 			# Rajada concentrada apontando para um ponto focal na caixa (dor localizada / abscesso).
 			var alvo_rel: Array = emissao.get("alvo", [0.5, 0.5])
@@ -365,6 +413,17 @@ func _preparar_emissoes(definicao: Dictionary) -> void:
 		var emissao: Dictionary = item.duplicate(true)
 		emissao["proximo"] = _rng.randf_range(0.2, 0.55)
 		_emissoes.append(emissao)
+
+	# Quando o padrao habilita petiscos coletaveis, gera um coracao verde periodicamente.
+	if bool(definicao.get("petiscos", false)):
+		_emissoes.append({
+			"tipo": "petisco",
+			"intervalo": 3.8,
+			"intervalo_variacao": 0.6,
+			"posicao": [0.18, 0.82],
+			"duracao_item": 3.4,
+			"proximo": 2.4,
+		})
 
 
 func _definicao_padrao() -> Dictionary:

@@ -1,29 +1,29 @@
 {
 	"id": "caotico_espiral",
 	"nome": "Espiral de defesa",
+	"subtitulo": "AZUL: parado · LARANJA: mexa-se · pegue corações!",
 	"significado": "Dor e estresse combinados",
 	"efeito_caixa": "contrair",
 	"efeito_shader": "febre",
-	"duracao": 11.0,
+	"petiscos": true,
+	"duracao": 10.5,
 	"emissoes": [
 		{
 			"tipo": "espiral",
 			"estilo": "espiral",
-			"intervalo": 1.1,
+			"intervalo": 1.25,
 			"intervalo_variacao": 0.15,
-			"velocidade": 150.0,
+			"velocidade": 145.0,
 			"origem": [0.5, 0.12],
 			"bracos": 4,
 			"passo_angulo": 0.42
 		},
 		{
-			"tipo": "ricochete",
-			"estilo": "coceira",
-			"intervalo": 1.5,
-			"intervalo_variacao": 0.25,
+			"tipo": "onda_azul",
+			"intervalo": 3.6,
+			"intervalo_variacao": 0.3,
 			"velocidade": 175.0,
-			"posicao": [0.2, 0.8],
-			"ricochetes": 2
+			"lado": "alternar"
 		}
 	]
 }

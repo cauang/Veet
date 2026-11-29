@@ -1,15 +1,19 @@
 extends Node2D
 ## Fase de esquiva da batalha.
 ##
-## A patinha se move dentro da caixa (Setas, WASD ou controle) desviando dos
-## projeteis que representam sintomas. Suporta estados da patinha (calma,
-## estressada, aliviada), contracao dinamica da caixa (dor abdominal),
-## bloqueio lateral (obstrucao) e modo assistido de acessibilidade.
+## Suporta:
+##  - Movimento por Setas, WASD ou controle;
+##  - Estados da patinha (calma, estressada, aliviada);
+##  - Contracao dinamica da caixa (dor abdominal), bloqueio lateral (obstrucao)
+##    e Zona de Conforto Termico com shader de calor (Minigame 4);
+##  - Ondas Azul (fique parado), Laranja (continue movendo) e Petiscos coletaveis (Minigame 3).
 
 signal fase_sobrevivida()
 signal vida_zerada()
 signal dano_recebido()
+signal petisco_coletado()
 
+const SHADER_ZONA_TERMICA: Shader = preload("res://shaders/zona_termica.gdshader")
 const TEX_PATINHA_ESTRESSE := "res://assets/patinha/patinha_estressada.png"
 const TEX_PATINHA_ALIVIADA := "res://assets/patinha/patinha_aliviada.png"
 const TEX_PATINHA_CAPIVARA := "res://assets/patinha/patinha_capivara.png"
@@ -17,7 +21,6 @@ const TEX_PATINHA_CAPIVARA := "res://assets/patinha/patinha_capivara.png"
 @export var velocidade := 215.0
 @export var tempo_invulneravel := 0.9
 
-## No prototipo a cena roda sozinha para testar a esquiva em sequencia.
 @export var iniciar_automatico := true
 @export var repetir_fase := true
 
@@ -36,13 +39,20 @@ var _limites := Rect2()
 var _metade_patinha := Vector2.ZERO
 var _invulneravel := 0.0
 var _ativo := true
+var _movendo := false
 var _tween_piscar: Tween
 var _textura_base: Texture2D
 var _escala_base := Vector2(0.082, 0.08)
-var _estado_patinha := "normal"   # "normal" | "estressada" | "aliviada"
-var _efeito_caixa := ""           # "" | "contrair" | "bloqueio_lateral"
+var _estado_patinha := "normal"
+var _efeito_caixa := ""          # "" | "contrair" | "bloqueio_lateral" | "zona_termica"
+var _subtitulo_fase := "Desvie!"
 var _tempo_efeito := 0.0
+var _tempo_fora_zona := 0.0
+var _centro_zona := Vector2.ZERO
+var _raio_zona := 76.0
 var _faixa_bloqueio: ColorRect
+var _overlay_termico: ColorRect
+var _mat_termico: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 
 
@@ -52,16 +62,18 @@ func _ready() -> void:
 	if _limites_base.size.x <= 0.0 or _limites_base.size.y <= 0.0:
 		_limites_base = Rect2(365.0, 276.0, 550.0, 300.0)
 	_limites = _limites_base
+	_centro_zona = _limites_base.get_center()
 
 	if patinha.texture != null:
 		_textura_base = patinha.texture
 		_escala_base = patinha.scale
 		_atualizar_metade_patinha()
 
-	_criar_faixa_bloqueio()
+	_criar_efeitos_caixa()
 
 	area_patinha.area_entered.connect(_on_area_patinha_area_entered)
 	hud_saude.vida_zerada.connect(_on_vida_zerada)
+	emissor.subtitulo_fase_alterado.connect(_on_subtitulo_alterado)
 	emissor.fase_iniciada.connect(_on_fase_iniciada)
 	emissor.efeito_fase_alterado.connect(_on_efeito_fase_alterado)
 	emissor.tempo_alterado.connect(_on_tempo_alterado)
@@ -77,12 +89,22 @@ func _ready() -> void:
 		patinha.visible = false
 
 
-func _criar_faixa_bloqueio() -> void:
+func _criar_efeitos_caixa() -> void:
 	_faixa_bloqueio = ColorRect.new()
 	_faixa_bloqueio.color = Color(0.851, 0.424, 0.424, 0.42)
 	_faixa_bloqueio.visible = false
 	_faixa_bloqueio.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caixa.add_child(_faixa_bloqueio)
+
+	_overlay_termico = ColorRect.new()
+	_overlay_termico.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay_termico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay_termico.visible = false
+	_mat_termico = ShaderMaterial.new()
+	_mat_termico.shader = SHADER_ZONA_TERMICA
+	_overlay_termico.material = _mat_termico
+	caixa.add_child(_overlay_termico)
+	caixa.move_child(_overlay_termico, 0)
 
 
 func _atualizar_metade_patinha() -> void:
@@ -90,7 +112,6 @@ func _atualizar_metade_patinha() -> void:
 		_metade_patinha = patinha.texture.get_size() * patinha.scale * 0.5
 
 
-## Ajusta visual e hitbox da patinha conforme Estresse e acao de Carinho (GDD 2.3.1).
 func definir_estado_patinha(estresse: int, aliviada := false, eh_capivara := false) -> void:
 	if aliviada:
 		_estado_patinha = "aliviada"
@@ -132,11 +153,11 @@ func definir_estado_patinha(estresse: int, aliviada := false, eh_capivara := fal
 	_atualizar_metade_patinha()
 
 
-## Comeca a fase de esquiva (turno do paciente) no modo por turnos.
 func iniciar_esquiva(padrao := "", duracao := -1.0, intensidade := 1.0) -> void:
 	_ativo = true
 	_invulneravel = 0.0
 	_tempo_efeito = 0.0
+	_tempo_fora_zona = 0.0
 	_restaurar_caixa()
 	patinha.modulate.a = 1.0
 	patinha.visible = true
@@ -158,14 +179,23 @@ func _restaurar_caixa() -> void:
 	caixa.position = _limites_base.position
 	caixa.size = _limites_base.size
 	_faixa_bloqueio.visible = false
+	_overlay_termico.visible = false
 	emissor.definir_limites(_limites)
+
+
+func _on_subtitulo_alterado(subtitulo: String) -> void:
+	_subtitulo_fase = subtitulo if subtitulo != "" else "Desvie!"
 
 
 func _on_efeito_fase_alterado(efeito_caixa: String, _efeito_shader: String) -> void:
 	_efeito_caixa = efeito_caixa
 	_tempo_efeito = 0.0
+	_tempo_fora_zona = 0.0
 	if efeito_caixa == "":
 		_restaurar_caixa()
+	elif efeito_caixa == "zona_termica":
+		_overlay_termico.visible = true
+		_raio_zona = 92.0 if _modo_assistido() else 74.0
 
 
 func _physics_process(delta: float) -> void:
@@ -174,7 +204,7 @@ func _physics_process(delta: float) -> void:
 
 	var passo := minf(delta, 0.05)
 	_tempo_efeito += passo
-	_atualizar_efeito_caixa()
+	_atualizar_efeito_caixa(passo)
 
 	if _invulneravel > 0.0:
 		_invulneravel = maxf(_invulneravel - passo, 0.0)
@@ -182,20 +212,23 @@ func _physics_process(delta: float) -> void:
 			patinha.modulate.a = 1.0
 
 	var direcao := _ler_movimento()
+	_movendo = direcao.length_squared() > 0.01
 	var vel_atual := velocidade * (1.1 if _estado_patinha == "aliviada" else 1.0)
 	patinha.position += direcao * vel_atual * passo
 
-	# Tremor sutil quando o paciente esta muito estressado (respeita acessibilidade).
 	if _estado_patinha == "estressada" and not _reduzir_movimento():
 		patinha.offset = Vector2(_rng.randf_range(-1.2, 1.2), _rng.randf_range(-1.2, 1.2))
 	else:
 		patinha.offset = Vector2.ZERO
 
-	# Impede que a patinha saia da area livre da caixa.
 	var minimo := _limites.position + _metade_patinha
 	var maximo := _limites.end - _metade_patinha
 	patinha.position.x = clampf(patinha.position.x, minimo.x, maxf(minimo.x, maximo.x))
 	patinha.position.y = clampf(patinha.position.y, minimo.y, maxf(minimo.y, maximo.y))
+
+	# Checa sobreposicao continua para ondas Azul (fique parado) e Laranja (continue movendo).
+	for area in area_patinha.get_overlapping_areas():
+		_avaliar_contato(area)
 
 
 func _ler_movimento() -> Vector2:
@@ -209,10 +242,9 @@ func _ler_movimento() -> Vector2:
 	return v
 
 
-func _atualizar_efeito_caixa() -> void:
+func _atualizar_efeito_caixa(passo: float) -> void:
 	match _efeito_caixa:
 		"contrair":
-			# Dor abdominal: a caixa contrai e relaxa em ondas lentas.
 			var aperto := (0.5 - 0.5 * cos(_tempo_efeito * 1.4)) * 42.0
 			var nova_pos := _limites_base.position + Vector2(aperto, aperto * 0.45)
 			var novo_tam := _limites_base.size - Vector2(aperto * 2.0, aperto * 0.9)
@@ -221,7 +253,6 @@ func _atualizar_efeito_caixa() -> void:
 			_limites = Rect2(nova_pos, novo_tam)
 			emissor.definir_limites(_limites)
 		"bloqueio_lateral":
-			# Obstrucao: uma barreira cresce gradualmente da direita para a esquerda.
 			var progresso := clampf(_tempo_efeito / 10.0, 0.0, 1.0)
 			var largura_bloq := lerpf(24.0, _limites_base.size.x * 0.36, progresso)
 			_faixa_bloqueio.visible = true
@@ -229,6 +260,29 @@ func _atualizar_efeito_caixa() -> void:
 			_faixa_bloqueio.size = Vector2(largura_bloq, _limites_base.size.y)
 			_limites = Rect2(_limites_base.position, Vector2(_limites_base.size.x - largura_bloq, _limites_base.size.y))
 			emissor.definir_limites(_limites)
+		"zona_termica":
+			# Circulo fresco se move suavemente pela caixa; ficar fora tempo demais queima (dano).
+			var u := 0.5 + 0.28 * sin(_tempo_efeito * 0.65)
+			var v := 0.5 + 0.24 * cos(_tempo_efeito * 0.52)
+			_centro_zona = Vector2(
+				_limites_base.position.x + _limites_base.size.x * u,
+				_limites_base.position.y + _limites_base.size.y * v
+			)
+			var proporcao := _limites_base.size.x / maxf(_limites_base.size.y, 1.0)
+			_mat_termico.set_shader_parameter("centro_uv", Vector2(u, v))
+			_mat_termico.set_shader_parameter("raio_uv", _raio_zona / maxf(_limites_base.size.y, 1.0))
+			_mat_termico.set_shader_parameter("proporcao", proporcao)
+			_mat_termico.set_shader_parameter("reduzir_efeitos", 1.0 if _reduzir_movimento() else 0.0)
+
+			var dist := patinha.position.distance_to(_centro_zona)
+			if dist > _raio_zona:
+				_tempo_fora_zona += passo
+				var limite_calor := 2.2 if _modo_assistido() else 1.45
+				if _tempo_fora_zona >= limite_calor and _invulneravel <= 0.0:
+					_tempo_fora_zona = 0.0
+					_aplicar_dano()
+			else:
+				_tempo_fora_zona = maxf(_tempo_fora_zona - passo * 2.0, 0.0)
 
 
 func _reduzir_movimento() -> bool:
@@ -239,23 +293,59 @@ func _reduzir_movimento() -> bool:
 	return val is bool and val
 
 
-# Quando a patinha encosta em um projetil.
+func _modo_assistido() -> bool:
+	var cfg := get_node_or_null("/root/GerenciadorConfiguracoes")
+	if cfg == null:
+		return false
+	var val: Variant = cfg.call("config_get", "acessibilidade.modo_assistido")
+	return val is bool and val
+
+
 func _on_area_patinha_area_entered(area: Area2D) -> void:
-	if not _ativo or _invulneravel > 0.0:
+	_avaliar_contato(area)
+
+
+func _avaliar_contato(area: Area2D) -> void:
+	if not _ativo or not area.is_in_group("projetil"):
+		return
+	if area.has_method("esta_ativo") and not area.esta_ativo():
 		return
 
-	if not area.is_in_group("projetil"):
+	# Petisco / coracao coletavel benefico!
+	if area.has_method("eh_coletavel") and area.eh_coletavel():
+		area.desativar()
+		_coletar_petisco()
 		return
 
+	if _invulneravel > 0.0:
+		return
+
+	var regra := String(area.get("regra")) if area.get("regra") != null else "sempre"
+	if regra == "se_movendo" and not _movendo:
+		return  # Onda azul: ficar parado evita dano!
+	if regra == "se_parado" and _movendo:
+		return  # Onda laranja: continuar se movendo evita dano!
+
+	_aplicar_dano()
+
+
+func _coletar_petisco() -> void:
+	var audio := get_node_or_null("/root/GerenciadorAudio")
+	if audio != null and audio.has_method("bonus"):
+		audio.call("bonus")
+	if hud_saude.vida_atual < hud_saude.vida_maxima:
+		hud_saude.curar(1)
+	petisco_coletado.emit()
+	var t := create_tween()
+	t.tween_property(caixa, "modulate", Color(0.75, 1.0, 0.85), 0.08)
+	t.tween_property(caixa, "modulate", Color.WHITE, 0.16)
+
+
+func _aplicar_dano() -> void:
 	if not hud_saude.receber_dano(1):
 		return
 
-	var inv := tempo_invulneravel
-	var cfg := get_node_or_null("/root/GerenciadorConfiguracoes")
-	if cfg != null:
-		var assistido: Variant = cfg.call("config_get", "acessibilidade.modo_assistido")
-		if assistido is bool and assistido:
-			inv *= 1.5
+	var inv := tempo_invulneravel * (1.5 if _modo_assistido() else 1.0)
 	_invulneravel = inv
 	_piscar_patinha()
 	_feedback_dano()
@@ -285,7 +375,6 @@ func _feedback_dano() -> void:
 	tween.tween_property(caixa, "modulate", Color(1.0, 0.55, 0.55), 0.06)
 	tween.tween_property(caixa, "modulate", Color.WHITE, 0.12)
 
-	# Screen-shake curto na caixa de batalha.
 	var base := position
 	var tremor := create_tween()
 	tremor.tween_property(self, "position", base + Vector2(6, -3), 0.03)
@@ -297,7 +386,7 @@ func _feedback_dano() -> void:
 # ---------------------------------------------------------------- fases
 
 func _on_fase_iniciada(_id: String, nome: String) -> void:
-	hud_saude.mostrar_fase(nome)
+	hud_saude.mostrar_fase(nome, _subtitulo_fase)
 
 
 func _on_tempo_alterado(restante: float, _total: float) -> void:
