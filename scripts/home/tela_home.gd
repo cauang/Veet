@@ -99,7 +99,7 @@ func _configurar_botoes_menu() -> void:
 	if _tem_save:
 		btn_continuar.visible = true
 		btn_continuar_sub.text = GerenciadorProgresso.resumo_save_curto()
-		_ajustar_botao(btn_jogar, 432.0, 68.0, "NOVO JOGO", 24, true)
+		_ajustar_botao(btn_jogar, 432.0, 68.0, "MODOS DE JOGO", 20, true)
 		_ajustar_botao(btn_configuracoes, 510.0, 68.0)
 		_ajustar_botao(btn_fechar_jogo, 588.0, 68.0)
 		_botoes = [btn_continuar, btn_jogar, btn_configuracoes, btn_fechar_jogo]
@@ -419,24 +419,7 @@ func _on_continuar() -> void:
 
 
 func _on_jogar() -> void:
-	if _tem_save:
-		audio.clique()
-		if _confirmacao_novo_jogo == null:
-			_confirmacao_novo_jogo = CAIXA_CONFIRMACAO.instantiate()
-			add_child(_confirmacao_novo_jogo)
-			_confirmacao_novo_jogo.confirmado.connect(_on_confirmar_novo_jogo)
-		_confirmacao_novo_jogo.perguntar(
-			"NOVO JOGO",
-			"Já existe um plantão salvo (%s).\nDeseja começar uma nova semana?" % GerenciadorProgresso.resumo_save_curto(),
-			"SIM, RECOMEÇAR",
-			"CANCELAR"
-		)
-		return
-	_transicao_para(GerenciadorCenas.iniciar_jogo.bind(true))
-
-
-func _on_confirmar_novo_jogo() -> void:
-	_transicao_para(GerenciadorCenas.iniciar_jogo.bind(true))
+	_transicao_para(GerenciadorCenas.ir_para.bind("selecao_modo", true))
 
 
 func _transicao_para(destino: Callable) -> void:

@@ -23,6 +23,7 @@ const TEX_PATINHA_CAPIVARA := "res://assets/patinha/patinha_capivara.png"
 
 @export var iniciar_automatico := true
 @export var repetir_fase := true
+@export var abrir_modal_derrota := true
 
 @onready var caixa: ColorRect = $Caixa
 @onready var patinha: Sprite2D = $Patinha
@@ -421,6 +422,8 @@ func _on_vida_zerada() -> void:
 	if audio != null:
 		audio.call("derrota")
 
+	if not abrir_modal_derrota:
+		return
 	await get_tree().create_timer(0.6).timeout
 	if is_inside_tree():
 		fim_de_jogo.abrir(dica_derrota)

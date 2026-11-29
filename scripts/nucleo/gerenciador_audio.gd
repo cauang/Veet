@@ -15,6 +15,8 @@ const MUSICA_EMOTIVA: AudioStream = preload("res://assets/audio/Sons/Ambiente/am
 ## Musica de cada rota do GerenciadorCenas (a Home toca a propria, em tela_home.gd).
 ## Cada cena tem a sua; para trocar, mude a faixa e o volume aqui.
 const MUSICAS_CENAS := {
+	"selecao_modo": {"faixa": MUSICA_HOME, "volume": -14.0},
+	"minigames": {"faixa": MUSICA_RITMO, "volume": -15.0},
 	"introducao": {"faixa": MUSICA_CALMA, "volume": -12.0},
 	"triagem": {"faixa": MUSICA_EMOTIVA, "volume": -13.0},
 	"batalha": {"faixa": MUSICA_RITMO, "volume": -15.0},
