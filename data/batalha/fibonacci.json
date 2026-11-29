@@ -64,9 +64,8 @@
 					"progresso": 15,
 					"estresse": 0,
 					"pista": "Ruídos abdominais alterados à auscultação",
-					"padrao": "ondas_dor",
-					"duracao": 8,
-					"texto": "* Você ausculta o abdômen com o estetoscópio.\n* Os ruídos intestinais estão alterados e lentos."
+					"minigame": "ritmo_ecg",
+					"texto": "* Você posiciona o estetoscópio no abdômen.\n* Acompanhe o ritmo do batimento para auscultar os ruídos!"
 				},
 				{
 					"id": "termometro",
@@ -90,9 +89,8 @@
 					"progresso": 5,
 					"estresse": -2,
 					"curar_vinculo": 1,
-					"padrao": "ondas_dor",
-					"duracao": 6,
-					"texto": "* Você fala baixinho. As orelhas dele relaxam e o vínculo aumenta."
+					"minigame": "ritmo_ecg",
+					"texto": "* Você fala baixinho. Sincronize a respiração calma do Fibonacci!"
 				},
 				{
 					"id": "luz",
@@ -164,9 +162,8 @@
 					"conclui_caso": true,
 					"progresso": 20,
 					"estresse": 0,
-					"padrao": "ondas_dor",
-					"duracao": 10,
-					"texto": "* Radiografia, remoção do corpo estranho e analgesia.\n* O tratamento deu certo e Fibonacci está salvo!"
+					"minigame": "procedimento_final",
+					"texto": "* Radiografia, remoção do corpo estranho e analgesia.\n* Execute o procedimento final para carimbar a alta!"
 				},
 				{
 					"id": "observacao_imagem",

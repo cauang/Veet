@@ -68,9 +68,9 @@
 					"progresso": 15,
 					"estresse": 0,
 					"pista": "Infestação visível por carrapatos",
-					"padrao": "ziguezague",
-					"duracao": 9,
-					"texto": "* Vários carrapatos pequenos aparecem próximos às orelhas e dorso.\n* Pista registrada: infestação por carrapatos."
+					"minigame": "lanterna_clinica",
+					"minigame_cfg": { "moveis": true },
+					"texto": "* Você examina a pelagem espessa da Capi.\n* Ilumine os carrapatos que tentam escapar no escuro!"
 				}
 			]
 		},
@@ -84,9 +84,9 @@
 					"progresso": 15,
 					"estresse": 0,
 					"pista": "Ferida infectada na pata dianteira",
-					"padrao": "ziguezague",
-					"duracao": 9,
-					"texto": "* Com a lanterna clínica você vê nitidamente a borda inflamada da ferida e focos de carrapatos!\n* Evidência completa registrada."
+					"minigame": "lanterna_clinica",
+					"minigame_cfg": { "moveis": true },
+					"texto": "* Você acende a Lanterna Clínica para examinar a ferida e os carrapatos.\n* Mantenha a luz sobre os 3 focos clínicos!"
 				},
 				{
 					"id": "termometro_capi",
@@ -121,18 +121,17 @@
 					"progresso": 10,
 					"estresse": -2,
 					"curar_vinculo": 1,
-					"padrao": "ondas_dor",
-					"duracao": 7,
-					"texto": "* Você fala com calma. A Capi fecha os olhos por um instante e confia em você."
+					"minigame": "ritmo_ecg",
+					"texto": "* Você fala com calma. Sincronize a respiração serena da Capi no ECG!"
 				},
 				{
 					"id": "ambiente_calmo",
 					"rotulo": "Reduzir luz e ruído da sala",
 					"progresso": 10,
 					"estresse": -2,
-					"padrao": "ondas_dor",
-					"duracao": 7,
-					"texto": "* A sala fica silenciosa. O passarinho dá um piu tranquilo e Capi baixa a guarda."
+					"padrao": "respeito_espaco",
+					"duracao": 8,
+					"texto": "* A sala fica silenciosa. Respeite o ritmo da Capi nas ondas azul e laranja!"
 				},
 				{
 					"id": "capim_fresco",
@@ -195,9 +194,8 @@
 					"conclui_caso": true,
 					"progresso": 30,
 					"estresse": 0,
-					"padrao": "caotico_espiral",
-					"duracao": 10,
-					"texto": "* Limpeza cuidadosa da ferida, antibiótico, controle de carrapatos e analgesia.\n* ALTA CARIMBADA! A Capi está pronta para voltar ao lago!"
+					"minigame": "procedimento_final",
+					"texto": "* Limpeza cuidadosa da ferida, antibiótico, controle de carrapatos e analgesia.\n* Complete os 4 passos finais para carimbar a alta da Capi!"
 				},
 				{
 					"id": "so_ferida_capi",
