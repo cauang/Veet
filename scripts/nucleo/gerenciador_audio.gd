@@ -19,6 +19,7 @@ const MUSICAS_CENAS := {
 	"triagem": {"faixa": MUSICA_EMOTIVA, "volume": -13.0},
 	"batalha": {"faixa": MUSICA_RITMO, "volume": -15.0},
 	"resumo": {"faixa": MUSICA_CALMA, "volume": -12.0},
+	"final": {"faixa": MUSICA_EMOTIVA, "volume": -11.0},
 }
 
 const SOM_MIADO: AudioStream = preload("res://assets/audio/Sons/GatoETutor/miado-dragon-studio-cute-cat-meow-472372.mp3")
