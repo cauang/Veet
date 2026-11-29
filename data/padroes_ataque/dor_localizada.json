@@ -1,0 +1,28 @@
+{
+	"id": "dor_localizada",
+	"nome": "Dor localizada",
+	"significado": "Inflamação / abscesso na pata",
+	"efeito_caixa": "",
+	"efeito_shader": "dor",
+	"duracao": 9.5,
+	"emissoes": [
+		{
+			"tipo": "foco_local",
+			"estilo": "arranhao",
+			"intervalo": 1.25,
+			"intervalo_variacao": 0.2,
+			"velocidade": 185.0,
+			"velocidade_variacao": 20.0,
+			"alvo": [0.55, 0.55],
+			"rajada": 4
+		},
+		{
+			"tipo": "diagonal",
+			"estilo": "arranhao",
+			"intervalo": 1.4,
+			"intervalo_variacao": 0.25,
+			"velocidade": 170.0,
+			"lado": "alternar"
+		}
+	]
+}

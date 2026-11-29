@@ -1,0 +1,19 @@
+{
+	"id": "bloqueio_uretral",
+	"nome": "Acúmulo urgente",
+	"significado": "Obstrução (um lado da caixa bloqueia)",
+	"efeito_caixa": "bloqueio_lateral",
+	"efeito_shader": "dor",
+	"duracao": 10.0,
+	"emissoes": [
+		{
+			"tipo": "queda",
+			"estilo": "bloqueio",
+			"intervalo": 0.72,
+			"intervalo_variacao": 0.2,
+			"velocidade": 185.0,
+			"velocidade_variacao": 25.0,
+			"posicao": [0.08, 0.65]
+		}
+	]
+}

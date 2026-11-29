@@ -1,28 +1,28 @@
 extends Control
 ## Batalha clinica por turnos (estilo Undertale) de um paciente.
 ##
+## Todo o conteudo (acoes, ferramentas, temperamento, pistas, fases de chefe,
+## textos) vem de data/batalha/<paciente_id>.json.
 ## Ciclo do turno:
-##   1. MENU: o jogador escolhe TRATAMENTO / ANALISAR / CARINHO / DIAGNOSTICO;
-##   2. SUBMENU: escolhe o que fazer dentro da acao (na propria caixa de batalha);
-##   3. TEXTO: o resultado aparece e a barra de DIAGNOSTICO sobe;
-##   4. ESQUIVA: vez do paciente, o minigame da caixinha com a patinha;
-##   volta ao MENU. Quando a barra chega a 100% o caso esta resolvido e o jogo
-##   segue para a proxima etapa (GerenciadorCenas.avancar()).
-##
-## Todo o conteudo (acoes, pistas, progresso, textos) vem de
-## data/batalha/<paciente_id>.json. Para outro paciente, troque `paciente_id`.
+##   1. MENU: escolher ANALISAR / FERRAMENTA / CARINHO / DIAGNOSTICO / TRATAMENTO
+##      (ou abrir PRONTUARIO [TAB] sem gastar turno);
+##   2. SUBMENU: escolher a opcao na caixa de batalha;
+##   3. TEXTO: resultado, pistas e atualizacao das barras de Diagnostico/Estresse;
+##   4. ESQUIVA: vez do paciente na caixinha com a patinha (WASD ou Setas).
 
 enum Estado { MENU, SUBMENU, TEXTO, ESQUIVA, PRONTUARIO, FIM }
 
 const CENA_PRONTUARIO: PackedScene = preload("res://scenes/prontuario/prontuario.tscn")
-const ORDEM_ACOES: Array[String] = ["tratamento", "analisar", "carinho", "diagnostico"]
+const ORDEM_ACOES_BASE: Array[String] = ["analisar", "ferramenta", "carinho", "diagnostico", "tratamento"]
 const ROTULOS := {
-	"tratamento": "TRATAMENTO",
-	"analisar": "ANALISAR",
-	"carinho": "CARINHO",
+	"analisar": "EXAMINAR",
+	"ferramenta": "FERRAMENTA",
+	"carinho": "ACALMAR",
 	"diagnostico": "DIAGNÓSTICO",
+	"tratamento": "TRATAMENTO",
 }
 const SPRITE_PACIENTE := "res://assets/animais/%s/exportado/%s_%s.png"
+const RETRATO_PACIENTE := "res://assets/animais/%s/exportado/%s_retratos.png"
 const FONTE: Font = preload("res://assets/fontes/PressStart2P-Regular.ttf")
 const COR_NORMAL := Color(0.89, 0.8, 0.64)
 const COR_SEL := Color(0.949, 0.839, 0.459)
@@ -31,6 +31,7 @@ const VELOCIDADE_TEXTO := 46.0
 
 @export var paciente_id := "fibonacci"
 
+@onready var fundo: Control = $Fundo
 @onready var paciente: TextureRect = %Paciente
 @onready var caixinha = %Caixinha
 @onready var texto_caixa: Label = %TextoCaixa
@@ -46,6 +47,7 @@ var caso: Dictionary = {}
 var estado := Estado.MENU
 var progresso := 0
 var estresse := 0
+var turnos := 0
 var pistas: Array[String] = []
 var diario_padroes: Array[Dictionary] = []
 var diagnostico_confirmado := false
@@ -53,6 +55,7 @@ var diagnostico_id := ""
 var tratamento_parcial := false
 var erros := 0
 
+var _acoes_ativas: Array[String] = []
 var _usados: Dictionary = {}
 var _acao := ""
 var _opcoes: Array = []
@@ -65,14 +68,27 @@ var _tween_texto: Tween
 var _depois_do_texto := Callable()
 var _audio: Node
 var _estado_anterior := "neutro"
+var _patinha_aliviada := false
 var _confirmacao_saida: CaixaConfirmacao
 var _prontuario: Control
 var _btn_prontuario: Button
+var _lbl_fase_chefe: Label
+var _lbl_placeholder: Label
 var _ultimo_padrao_id := ""
 var _ultimo_padrao_nome := ""
 var _ultimo_caractere := 0
 var _estilo_normal: StyleBoxFlat
 var _estilo_sel: StyleBoxFlat
+
+# Suporte a chefes em multiplas fases (ex.: Capi em 3 fases).
+var _fases_chefe: Array = []
+var _fase_chefe_idx := 0
+var _acoes_na_fase_chefe := 0
+var _variante_sprite_ativa := ""
+
+# Base para animacoes procedurais por estado (P1.1 conecta aqui).
+var _pos_base_paciente := Vector2.ZERO
+var _tween_paciente: Tween
 
 
 func _ready() -> void:
@@ -84,33 +100,25 @@ func _ready() -> void:
 		push_error("Batalha: caso '%s' nao encontrado em data/batalha/" % paciente_id)
 		return
 
+	_pos_base_paciente = paciente.position
+	_configurar_fases_chefe()
 	_criar_estilos()
 	_criar_menu()
 	_criar_prontuario()
-	caixinha.fase_sobrevivida.connect(_on_esquiva_terminou)
-	caixinha.emissor.fase_iniciada.connect(_on_padrao_iniciado)
-	_importar_dados_triagem()
+	_criar_selo_chefe_e_placeholder()
 
+	caixinha.fase_sobrevivida.connect(_on_esquiva_terminou)
+	caixinha.vida_zerada.connect(_on_vida_zerada)
+	caixinha.emissor.fase_iniciada.connect(_on_padrao_iniciado)
+	caixinha.dica_derrota = String(caso.get("dica_derrota", "Use ACALMAR para reduzir o estresse e facilitar a esquiva."))
+
+	_importar_dados_triagem()
 	barra_diagnostico.value = float(progresso)
 	barra_estresse.value = float(estresse)
+	_atualizar_patinha()
 	_atualizar_paciente()
 	_animar_paciente()
-	_voltar_ao_menu(String(caso["texto_estados"][_estado_visual()]))
-
-
-func _importar_dados_triagem() -> void:
-	if not GerenciadorCenas.em_fluxo():
-		return
-	var triagem := GerenciadorProgresso.obter_triagem_atual()
-	if triagem.is_empty():
-		return
-	estresse = clampi(int(triagem.get("estresse_inicial", 0)), 0, 10)
-	var pistas_triagem: Variant = triagem.get("pistas_iniciais", [])
-	if pistas_triagem is Array:
-		for p in pistas_triagem:
-			var texto_pista := String(p)
-			if texto_pista != "" and not pistas.has(texto_pista):
-				pistas.append(texto_pista)
+	_voltar_ao_menu(_texto_estado_atual())
 
 
 func _carregar_caso() -> Dictionary:
@@ -119,6 +127,40 @@ func _carregar_caso() -> Dictionary:
 		return {}
 	var dados: Variant = JSON.parse_string(FileAccess.get_file_as_string(caminho))
 	return dados if dados is Dictionary else {}
+
+
+func _importar_dados_triagem() -> void:
+	if not GerenciadorCenas.em_fluxo():
+		return
+	var triagem := GerenciadorProgresso.obter_triagem_atual()
+	if triagem.is_empty():
+		return
+	estresse = clampi(int(triagem.get("estresse_inicial", int(caso.get("estresse_inicial", 0)))), 0, 10)
+	var pistas_triagem: Variant = triagem.get("pistas_iniciais", [])
+	if pistas_triagem is Array:
+		for p in pistas_triagem:
+			var texto_pista := String(p)
+			if texto_pista != "" and not pistas.has(texto_pista):
+				pistas.append(texto_pista)
+
+
+func _configurar_fases_chefe() -> void:
+	var fases: Variant = caso.get("fases_chefe", [])
+	if fases is Array and not fases.is_empty():
+		_fases_chefe = fases
+		_fase_chefe_idx = 0
+		_acoes_na_fase_chefe = 0
+		_variante_sprite_ativa = String(_fase_chefe_atual().get("variante_sprite", ""))
+
+
+func _eh_chefe_multifase() -> bool:
+	return not _fases_chefe.is_empty()
+
+
+func _fase_chefe_atual() -> Dictionary:
+	if _fases_chefe.is_empty():
+		return {}
+	return _fases_chefe[clampi(_fase_chefe_idx, 0, _fases_chefe.size() - 1)]
 
 
 # ------------------------------------------------------------------ montagem
@@ -133,7 +175,7 @@ func _novo_estilo(borda: Color) -> StyleBoxFlat:
 	e.bg_color = Color(0, 0, 0, 0.92)
 	e.border_color = borda
 	e.set_border_width_all(3)
-	e.content_margin_left = 54.0
+	e.content_margin_left = 42.0
 	e.content_margin_right = 8.0
 	e.content_margin_top = 8.0
 	e.content_margin_bottom = 8.0
@@ -141,15 +183,33 @@ func _novo_estilo(borda: Color) -> StyleBoxFlat:
 
 
 func _criar_menu() -> void:
-	for i in ORDEM_ACOES.size():
+	_acoes_ativas.clear()
+	var acoes_json: Dictionary = caso.get("acoes", {})
+	for id_acao in ORDEM_ACOES_BASE:
+		if acoes_json.has(id_acao):
+			_acoes_ativas.append(id_acao)
+	if _acoes_ativas.is_empty():
+		_acoes_ativas = ["analisar", "carinho", "diagnostico", "tratamento"]
+
+	var colunas := 3 if _acoes_ativas.size() > 4 else 2
+	menu.columns = colunas
+	if colunas == 3:
+		menu.offset_left = 250.0
+		menu.offset_right = 1030.0
+	else:
+		menu.offset_left = 365.0
+		menu.offset_right = 915.0
+
+	for i in _acoes_ativas.size():
+		var id_acao := _acoes_ativas[i]
 		var b := Button.new()
-		b.text = ROTULOS[ORDEM_ACOES[i]]
-		b.custom_minimum_size = Vector2(267, 42)
+		b.text = String(ROTULOS.get(id_acao, id_acao.to_upper()))
+		b.custom_minimum_size = Vector2(236 if colunas == 3 else 267, 42)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_override("font", FONTE)
-		b.add_theme_font_size_override("font_size", 13)
+		b.add_theme_font_size_override("font_size", 12 if colunas == 3 else 13)
 		b.mouse_entered.connect(_on_botao_hover.bind(i))
 		b.pressed.connect(_on_botao_pressionado.bind(i))
 		menu.add_child(b)
@@ -187,23 +247,75 @@ func _criar_prontuario() -> void:
 	add_child(_btn_prontuario)
 
 
+func _criar_selo_chefe_e_placeholder() -> void:
+	_lbl_fase_chefe = Label.new()
+	_lbl_fase_chefe.position = Vector2(24, 18)
+	_lbl_fase_chefe.size = Vector2(360, 44)
+	_lbl_fase_chefe.add_theme_font_override("font", FONTE)
+	_lbl_fase_chefe.add_theme_font_size_override("font_size", 11)
+	_lbl_fase_chefe.add_theme_color_override("font_color", COR_SEL)
+	_lbl_fase_chefe.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_lbl_fase_chefe.add_theme_constant_override("shadow_offset_x", 2)
+	_lbl_fase_chefe.add_theme_constant_override("shadow_offset_y", 2)
+	_lbl_fase_chefe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_fase_chefe.visible = false
+	add_child(_lbl_fase_chefe)
+
+	_lbl_placeholder = Label.new()
+	_lbl_placeholder.position = Vector2(460, 240)
+	_lbl_placeholder.size = Vector2(360, 20)
+	_lbl_placeholder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_placeholder.add_theme_font_override("font", FONTE)
+	_lbl_placeholder.add_theme_font_size_override("font_size", 9)
+	_lbl_placeholder.add_theme_color_override("font_color", Color(0.949, 0.839, 0.459, 0.85))
+	_lbl_placeholder.visible = false
+	add_child(_lbl_placeholder)
+
+	_atualizar_selo_chefe()
+
+
+func _atualizar_selo_chefe() -> void:
+	if not _eh_chefe_multifase():
+		_lbl_fase_chefe.visible = false
+		return
+	var fase := _fase_chefe_atual()
+	_lbl_fase_chefe.visible = true
+	_lbl_fase_chefe.text = "CHEFE · FASE %d/%d\n%s" % [
+		_fase_chefe_idx + 1,
+		_fases_chefe.size(),
+		String(fase.get("titulo", "")),
+	]
+
+
 func _abrir_prontuario() -> void:
 	if estado != Estado.MENU and estado != Estado.SUBMENU:
 		return
 	estado = Estado.PRONTUARIO
 	cursor.visible = false
+	var motivo_bloqueio := _motivo_tratamento_bloqueado()
 	_prontuario.abrir({
 		"caso": caso,
 		"pistas": pistas,
 		"diario_padroes": diario_padroes,
 		"diagnostico_confirmado": diagnostico_confirmado,
 		"diagnostico_id": diagnostico_id,
+		"tratamento_bloqueado_motivo": motivo_bloqueio,
 	})
+
+
+func _motivo_tratamento_bloqueado() -> String:
+	if not _eh_chefe_multifase():
+		return ""
+	var fase := _fase_chefe_atual()
+	var permitidas: Variant = fase.get("acoes_objetivo", [])
+	if permitidas is Array and not permitidas.has("tratamento"):
+		return String(fase.get("aviso_tratamento", "Conclua as etapas anteriores da luta antes do tratamento final."))
+	return ""
 
 
 func _on_prontuario_fechado() -> void:
 	if estado == Estado.PRONTUARIO:
-		_voltar_ao_menu(String(caso["texto_estados"][_estado_visual()]))
+		_voltar_ao_menu(_texto_estado_atual())
 
 
 func _on_prontuario_diagnostico(opcao: Dictionary) -> void:
@@ -241,18 +353,7 @@ func _significado_do_padrao(padrao_id: String) -> String:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(caminho))
 		if d is Dictionary and String(d.get("significado", "")) != "":
 			return String(d["significado"])
-	var mapa := {
-		"ondas_dor": "Dor abdominal",
-		"gotas_cistite": "Dor ao urinar / cistite",
-		"ziguezague": "Prurido (coceira)",
-		"rajada_diagonal": "Estresse / perda de apetite",
-		"dor_localizada": "Dor localizada / abscesso",
-		"bloqueio_uretral": "Obstrução / urgência",
-		"calor_febre": "Febre / desidratação",
-		"bolinhas_racao": "Perda de apetite",
-		"caotico_espiral": "Agitação intensa",
-	}
-	return String(mapa.get(padrao_id, "Sintoma observado na esquiva"))
+	return "Sintoma observado na esquiva"
 
 
 func _marcar_menu() -> void:
@@ -269,13 +370,15 @@ func _marcar_menu() -> void:
 
 func _posicionar_cursor() -> void:
 	await get_tree().process_frame
-	if estado == Estado.MENU:
+	if not is_inside_tree():
+		return
+	if estado == Estado.MENU and _indice_menu < _botoes.size():
 		var b := _botoes[_indice_menu]
-		cursor.global_position = b.global_position + Vector2(14, (b.size.y - cursor.size.y) / 2.0)
+		cursor.global_position = b.global_position + Vector2(10, (b.size.y - cursor.size.y) / 2.0)
 		cursor.visible = true
 	elif estado == Estado.SUBMENU and _indice_sub < _rotulos_sub.size():
 		var l := _rotulos_sub[_indice_sub]
-		cursor.global_position = l.global_position + Vector2(-38, (l.size.y - cursor.size.y) / 2.0)
+		cursor.global_position = l.global_position + Vector2(-34, (l.size.y - cursor.size.y) / 2.0)
 		cursor.visible = true
 	else:
 		cursor.visible = false
@@ -288,12 +391,16 @@ func _unhandled_input(evento: InputEvent) -> void:
 		Estado.MENU:
 			if _eh_tecla(evento, KEY_TAB) or _eh_tecla(evento, KEY_P):
 				_abrir_prontuario()
-			elif evento.is_action_pressed("ui_left") or evento.is_action_pressed("ui_right"):
-				_mover_menu(_indice_menu ^ 1)       # troca de coluna na mesma linha
-			elif evento.is_action_pressed("ui_up") or evento.is_action_pressed("ui_down"):
-				_mover_menu((_indice_menu + 2) % ORDEM_ACOES.size())   # troca de linha
+			elif evento.is_action_pressed("ui_left") or _eh_tecla(evento, KEY_A):
+				_mover_menu(wrapi(_indice_menu - 1, 0, _acoes_ativas.size()))
+			elif evento.is_action_pressed("ui_right") or _eh_tecla(evento, KEY_D):
+				_mover_menu(wrapi(_indice_menu + 1, 0, _acoes_ativas.size()))
+			elif evento.is_action_pressed("ui_up") or _eh_tecla(evento, KEY_W):
+				_mover_menu(wrapi(_indice_menu - menu.columns, 0, _acoes_ativas.size()))
+			elif evento.is_action_pressed("ui_down") or _eh_tecla(evento, KEY_S):
+				_mover_menu(wrapi(_indice_menu + menu.columns, 0, _acoes_ativas.size()))
 			elif evento.is_action_pressed("ui_accept"):
-				_ativar_acao(ORDEM_ACOES[_indice_menu])
+				_ativar_acao(_acoes_ativas[_indice_menu])
 			elif evento.is_action_pressed("ui_cancel"):
 				_pedir_saida()
 			else:
@@ -301,14 +408,14 @@ func _unhandled_input(evento: InputEvent) -> void:
 		Estado.SUBMENU:
 			if _eh_tecla(evento, KEY_TAB) or _eh_tecla(evento, KEY_P):
 				_abrir_prontuario()
-			elif evento.is_action_pressed("ui_up"):
+			elif evento.is_action_pressed("ui_up") or _eh_tecla(evento, KEY_W):
 				_mover_sub(-1)
-			elif evento.is_action_pressed("ui_down"):
+			elif evento.is_action_pressed("ui_down") or _eh_tecla(evento, KEY_S):
 				_mover_sub(1)
 			elif evento.is_action_pressed("ui_accept"):
 				_escolher_opcao(_opcoes[_indice_sub])
 			elif evento.is_action_pressed("ui_cancel") or (evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_RIGHT):
-				_voltar_ao_menu(String(caso["texto_estados"][_estado_visual()]))
+				_voltar_ao_menu(_texto_estado_atual())
 			else:
 				return
 		Estado.TEXTO:
@@ -323,7 +430,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 			else:
 				return
 		Estado.FIM:
-			if evento.is_action_pressed("ui_accept") or _clique(evento):
+			if resolvido.visible and (evento.is_action_pressed("ui_accept") or _clique(evento)):
 				GerenciadorCenas.avancar()
 			else:
 				return
@@ -332,7 +439,6 @@ func _unhandled_input(evento: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## ESC no menu: pergunta se o jogador quer mesmo abandonar o caso.
 func _pedir_saida() -> void:
 	if _confirmacao_saida == null:
 		_confirmacao_saida = preload("res://scenes/componentes/caixa_confirmacao.tscn").instantiate()
@@ -359,10 +465,9 @@ func _on_botao_hover(i: int) -> void:
 func _on_botao_pressionado(i: int) -> void:
 	if estado == Estado.MENU:
 		_indice_menu = i
-		_ativar_acao(ORDEM_ACOES[i])
+		_ativar_acao(_acoes_ativas[i])
 
 
-## Menu em grade 2x2: [TRATAMENTO, ANALISAR] / [CARINHO, DIAGNOSTICO].
 func _mover_menu(novo_indice: int) -> void:
 	_indice_menu = novo_indice
 	_som("hover")
@@ -385,7 +490,7 @@ func _on_opcao_gui_input(evento: InputEvent, i: int) -> void:
 			_escolher_opcao(_opcoes[i])
 			accept_event()
 		elif evento.button_index == MOUSE_BUTTON_RIGHT:
-			_voltar_ao_menu(String(caso["texto_estados"][_estado_visual()]))
+			_voltar_ao_menu(_texto_estado_atual())
 			accept_event()
 
 
@@ -402,6 +507,8 @@ func _voltar_ao_menu(texto := "") -> void:
 	lista.visible = false
 	texto_caixa.visible = true
 	menu.modulate.a = 1.0
+	if _btn_prontuario != null:
+		_btn_prontuario.disabled = false
 	if texto != "":
 		_digitar(texto)
 	_marcar_menu()
@@ -411,11 +518,16 @@ func _ativar_acao(acao: String) -> void:
 	_som("confirmar")
 	var dados: Dictionary = caso["acoes"][acao]
 
-	if acao == "tratamento" and dados.get("requer_diagnostico", false) and not diagnostico_confirmado:
-		_dizer(String(dados["texto_sem_diagnostico"]), _voltar_ao_menu.bind(String(caso["texto_estados"][_estado_visual()])))
-		return
+	if acao == "tratamento":
+		var motivo_fase := _motivo_tratamento_bloqueado()
+		if motivo_fase != "":
+			_dizer("* " + motivo_fase, _voltar_ao_menu.bind(_texto_estado_atual()))
+			return
+		if dados.get("requer_diagnostico", false) and not diagnostico_confirmado:
+			_dizer(String(dados["texto_sem_diagnostico"]), _voltar_ao_menu.bind(_texto_estado_atual()))
+			return
 	if acao == "diagnostico" and pistas.size() < int(dados.get("requer_pistas", 0)):
-		_dizer(String(dados["texto_sem_pistas"]), _voltar_ao_menu.bind(String(caso["texto_estados"][_estado_visual()])))
+		_dizer(String(dados["texto_sem_pistas"]), _voltar_ao_menu.bind(_texto_estado_atual()))
 		return
 
 	_acao = acao
@@ -427,6 +539,17 @@ func _ativar_acao(acao: String) -> void:
 	_marcar_menu()
 
 
+func _ferramenta_bloqueada(opcao: Dictionary) -> bool:
+	if _acao != "ferramenta":
+		return false
+	var req := String(opcao.get("requer_ferramenta", ""))
+	if req == "":
+		return false
+	if not GerenciadorCenas.em_fluxo():
+		return false
+	return not GerenciadorProgresso.tem_ferramenta(req)
+
+
 func _montar_lista() -> void:
 	for filho in lista.get_children():
 		filho.queue_free()
@@ -435,14 +558,19 @@ func _montar_lista() -> void:
 	for opcao in _opcoes:
 		var l := Label.new()
 		var feito: bool = _usados.has(_chave(opcao))
-		l.text = String(opcao["rotulo"]) + ("  (feito)" if feito and _acao != "diagnostico" and _acao != "tratamento" else "")
+		var bloqueada := _ferramenta_bloqueada(opcao)
+		var sufixo := ""
+		if bloqueada:
+			sufixo = "  (bloqueada)"
+		elif feito and _acao in ["analisar", "ferramenta", "carinho"]:
+			sufixo = "  (feito)"
+		l.text = String(opcao["rotulo"]) + sufixo
 		l.add_theme_font_override("font", FONTE)
-		l.add_theme_font_size_override("font_size", 14)
-		l.add_theme_color_override("font_color", COR_USADO if feito and _acao in ["analisar", "carinho"] else Color.WHITE)
-		# Mouse: passar por cima seleciona, clicar escolhe (alem das setas e do ENTER).
+		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_color_override("font_color", COR_USADO if (feito or bloqueada) else Color.WHITE)
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.custom_minimum_size = Vector2(0, 32)   # alvo de clique confortavel
+		l.custom_minimum_size = Vector2(0, 32)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var indice := _rotulos_sub.size()
@@ -465,7 +593,8 @@ func _montar_lista() -> void:
 func _marcar_sub() -> void:
 	for i in _rotulos_sub.size():
 		var cor := Color.WHITE
-		if _usados.has(_chave(_opcoes[i])) and _acao in ["analisar", "carinho"]:
+		var bloqueada := _ferramenta_bloqueada(_opcoes[i])
+		if bloqueada or (_usados.has(_chave(_opcoes[i])) and _acao in ["analisar", "ferramenta", "carinho"]):
 			cor = COR_USADO
 		if i == _indice_sub:
 			cor = COR_SEL
@@ -480,32 +609,47 @@ func _chave(opcao: Dictionary) -> String:
 # ------------------------------------------------------------------ efeito das acoes
 
 func _escolher_opcao(opcao: Dictionary) -> void:
+	if _ferramenta_bloqueada(opcao):
+		_dizer("* Você ainda não desbloqueou esta ferramenta na clínica.", _voltar_ao_menu.bind(_texto_estado_atual()))
+		return
+
 	_som("confirmar")
 	lista.visible = false
 	texto_caixa.visible = true
 	cursor.visible = false
 
-	var gasta_turno := true
 	var ganho := int(opcao.get("progresso", 0))
 	var variacao_estresse := int(opcao.get("estresse", 0))
 	var texto := String(opcao["texto"])
+	var curou_vinculo := int(opcao.get("curar_vinculo", 0))
+	_patinha_aliviada = false
 
 	match _acao:
-		"analisar", "carinho":
+		"analisar", "ferramenta", "carinho":
 			if _usados.has(_chave(opcao)):
-				_dizer("* Você já fez isso. Tente outra coisa.", _voltar_ao_menu.bind(String(caso["texto_estados"][_estado_visual()])))
+				_dizer("* Você já fez isso. Tente outra coisa.", _voltar_ao_menu.bind(_texto_estado_atual()))
+				return
+			# Pacientes estoicos escondem pistas invasivas se o estresse estiver muito alto.
+			var estresse_max_exame := int(opcao.get("estresse_maximo", 10))
+			if estresse > estresse_max_exame:
+				_dizer("* O paciente está tenso demais para colaborar agora.\n* Tente ACALMAR primeiro.", _voltar_ao_menu.bind(_texto_estado_atual()))
 				return
 			_usados[_chave(opcao)] = true
 			var pista := String(opcao.get("pista", ""))
 			if pista != "" and not pistas.has(pista):
 				pistas.append(pista)
+				_som("bonus")
+			if _acao == "carinho" and variacao_estresse < 0:
+				_patinha_aliviada = true
 		"diagnostico":
 			if opcao.get("correta", false):
 				diagnostico_confirmado = true
 				diagnostico_id = String(opcao.get("id", ""))
+				_som("bonus")
 			else:
 				ganho = 0
 				erros += 1
+				_som("erro_clinico")
 		"tratamento":
 			if opcao.get("parcial", false):
 				tratamento_parcial = true
@@ -513,18 +657,65 @@ func _escolher_opcao(opcao: Dictionary) -> void:
 			elif not opcao.get("correto", false):
 				ganho = 0
 				erros += 1
+				_som("erro_clinico")
 			elif opcao.get("conclui_caso", false):
-				ganho = 100 - progresso   # o tratamento certo fecha o caso, mesmo com a barra incompleta
+				ganho = 100 - progresso
+
+	turnos += 1
+	if curou_vinculo > 0:
+		caixinha.hud_saude.curar(curou_vinculo)
+
+	var texto_fase := _verificar_avanco_fase_chefe(_acao, opcao)
+	if texto_fase != "":
+		texto += "\n" + texto_fase
 
 	_aplicar_efeitos(ganho, variacao_estresse)
 
 	var intensidade := float(opcao.get("intensidade", 1.0))
 	var padrao := String(opcao.get("padrao", ""))
+	if padrao == "" and _eh_chefe_multifase():
+		var padroes_fase: Variant = _fase_chefe_atual().get("padroes", [])
+		if padroes_fase is Array and not padroes_fase.is_empty():
+			padrao = String(padroes_fase[turnos % padroes_fase.size()])
 	var duracao := float(opcao.get("duracao", -1.0))
+
 	if progresso >= 100:
 		_dizer(texto, _finalizar_caso)
-	elif gasta_turno:
+	else:
 		_dizer(texto, _iniciar_esquiva.bind(padrao, duracao, intensidade))
+
+
+func _verificar_avanco_fase_chefe(acao: String, opcao: Dictionary) -> String:
+	if not _eh_chefe_multifase():
+		return ""
+	if _fase_chefe_idx >= _fases_chefe.size() - 1:
+		return ""
+
+	var fase := _fase_chefe_atual()
+	var permitidas: Variant = fase.get("acoes_objetivo", [])
+	var conta := false
+	if permitidas is Array and permitidas.has(acao):
+		if acao == "carinho":
+			conta = int(opcao.get("estresse", 0)) <= 0
+		elif acao == "diagnostico":
+			conta = bool(opcao.get("correta", false))
+		else:
+			conta = true
+
+	if not conta:
+		return ""
+
+	_acoes_na_fase_chefe += 1
+	var necessario := maxi(int(fase.get("requisito_acoes", 1)), 1)
+	if _acoes_na_fase_chefe >= necessario:
+		_fase_chefe_idx += 1
+		_acoes_na_fase_chefe = 0
+		var nova_fase := _fase_chefe_atual()
+		_variante_sprite_ativa = String(nova_fase.get("variante_sprite", ""))
+		_atualizar_selo_chefe()
+		_som("bonus")
+		return String(nova_fase.get("texto_transicao", ""))
+	return ""
 
 
 func _aplicar_efeitos(ganho: int, variacao_estresse: int) -> void:
@@ -532,40 +723,91 @@ func _aplicar_efeitos(ganho: int, variacao_estresse: int) -> void:
 	estresse = clampi(estresse + variacao_estresse, 0, 10)
 	create_tween().tween_property(barra_diagnostico, "value", float(progresso), 0.6).set_trans(Tween.TRANS_SINE)
 	create_tween().tween_property(barra_estresse, "value", float(estresse), 0.5).set_trans(Tween.TRANS_SINE)
+	_atualizar_patinha()
 	_atualizar_paciente()
+
+
+func _atualizar_patinha() -> void:
+	var eh_capivara := paciente_id == "capi" or paciente_id == "capivara"
+	caixinha.definir_estado_patinha(estresse, _patinha_aliviada, eh_capivara)
 
 
 func _estado_visual() -> String:
 	if progresso >= 100:
 		return "curado"
-	if estresse >= 7:
+	var temp := String(caso.get("temperamento", "estoico"))
+	if temp == "bravo" and estresse >= 6:
+		return "agressivo"
+	if estresse >= 8:
+		return "agressivo"
+	if estresse >= 6:
 		return "dor"
 	if estresse >= 4:
 		return "assustado"
-	if progresso >= 70:
+	if progresso >= 70 or _patinha_aliviada:
 		return "aliviado"
 	return "neutro"
+
+
+func _texto_estado_atual() -> String:
+	var mapa: Dictionary = caso.get("texto_estados", {})
+	var est := _estado_visual()
+	if mapa.has(est):
+		return String(mapa[est])
+	return String(mapa.get("neutro", "* O paciente observa você com atenção."))
 
 
 func _atualizar_paciente() -> void:
 	var estado_visual := _estado_visual()
 	if estado_visual != _estado_anterior:
-		# O gato reage: miado baixo quando piora, miado manso quando melhora.
-		if estado_visual in ["assustado", "dor"] and _audio != null:
+		if estado_visual in ["assustado", "dor", "agressivo"] and _audio != null:
 			_audio.call("miado", false)
 		elif estado_visual in ["aliviado", "curado"] and _audio != null:
 			_audio.call("miado", true)
 		_estado_anterior = estado_visual
-	var caminho := SPRITE_PACIENTE % [paciente_id, paciente_id, estado_visual]
-	if ResourceLoader.exists(caminho):
+		_animar_paciente()
+
+	var sprite_id := String(caso.get("sprite_id", paciente_id))
+	var caminho := ""
+	if _variante_sprite_ativa != "":
+		var cand_var := SPRITE_PACIENTE % [sprite_id, sprite_id, _variante_sprite_ativa]
+		if ResourceLoader.exists(cand_var):
+			caminho = cand_var
+	if caminho == "":
+		var cand := SPRITE_PACIENTE % [sprite_id, sprite_id, estado_visual]
+		if ResourceLoader.exists(cand):
+			caminho = cand
+
+	if caminho != "":
 		paciente.texture = load(caminho)
+		if _lbl_placeholder != null:
+			_lbl_placeholder.visible = false
+	else:
+		# Fallback limpo com retrato (ex.: Capivara ate o sprite 192x192 de corpo inteiro ser gerado).
+		var retrato := RETRATO_PACIENTE % [sprite_id, sprite_id]
+		if ResourceLoader.exists(retrato):
+			var tex_folha: Texture2D = load(retrato)
+			var atlas := AtlasTexture.new()
+			atlas.atlas = tex_folha
+			atlas.region = Rect2(0, 0, 96, 80)
+			paciente.texture = atlas
+		if _lbl_placeholder != null:
+			var alvo := _variante_sprite_ativa if _variante_sprite_ativa != "" else estado_visual
+			_lbl_placeholder.text = "[PLACEHOLDER: %s_%s.png]" % [sprite_id, alvo]
+			_lbl_placeholder.visible = true
 
 
 func _animar_paciente() -> void:
-	var base := paciente.position.y
-	var t := create_tween().set_loops()
-	t.tween_property(paciente, "position:y", base - 6.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_property(paciente, "position:y", base, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if _tween_paciente != null and _tween_paciente.is_valid():
+		_tween_paciente.kill()
+	paciente.position = _pos_base_paciente
+	paciente.scale = Vector2.ONE
+	paciente.pivot_offset = paciente.size * 0.5
+
+	var base := _pos_base_paciente.y
+	_tween_paciente = create_tween().set_loops()
+	_tween_paciente.tween_property(paciente, "position:y", base - 6.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween_paciente.tween_property(paciente, "position:y", base, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 # ------------------------------------------------------------------ esquiva (vez do paciente)
@@ -576,14 +818,30 @@ func _iniciar_esquiva(padrao: String, duracao: float, intensidade: float) -> voi
 	lista.visible = false
 	cursor.visible = false
 	menu.modulate.a = 0.4
+	if _btn_prontuario != null:
+		_btn_prontuario.disabled = true
 	_marcar_menu()
-	caixinha.iniciar_esquiva(padrao, duracao, intensidade * (1.0 + estresse * 0.05))
+
+	var mult_estresse := 1.0 + estresse * 0.05
+	if String(caso.get("temperamento", "")) == "bravo" and estresse >= 6:
+		mult_estresse += 0.15
+	if _patinha_aliviada:
+		mult_estresse *= 0.85
+	caixinha.iniciar_esquiva(padrao, duracao, intensidade * mult_estresse)
 
 
 func _on_esquiva_terminou() -> void:
 	caixinha.encerrar_esquiva()
+	_patinha_aliviada = false
+	_atualizar_patinha()
 	_registrar_padrao_diario()
-	_voltar_ao_menu(String(caso["texto_estados"][_estado_visual()]))
+	_voltar_ao_menu(_texto_estado_atual())
+
+
+func _on_vida_zerada() -> void:
+	estado = Estado.FIM
+	if _btn_prontuario != null:
+		_btn_prontuario.disabled = true
 
 
 # ------------------------------------------------------------------ fim do caso
@@ -591,14 +849,20 @@ func _on_esquiva_terminou() -> void:
 func _finalizar_caso() -> void:
 	estado = Estado.TEXTO
 	_atualizar_paciente()
-	_dizer(String(caso["fim"]["texto"]), _mostrar_resolvido)
+	var texto_fim := String(caso["fim"]["texto"])
+	if tratamento_parcial and caso["fim"].has("texto_parcial"):
+		texto_fim = String(caso["fim"]["texto_parcial"])
+	_dizer(texto_fim, _mostrar_resolvido)
 
 
 func _mostrar_resolvido() -> void:
 	estado = Estado.FIM
 	_guardar_resultado()
 	gato_final.texture = paciente.texture
-	%FalaTutor.text = "%s:\n\"%s\"" % [caso.get("tutor", ""), caso["fim"]["fala_tutor"]]
+	var fala_tutor := String(caso["fim"]["fala_tutor"])
+	if tratamento_parcial and caso["fim"].has("fala_tutor_parcial"):
+		fala_tutor = String(caso["fim"]["fala_tutor_parcial"])
+	%FalaTutor.text = "%s:\n\"%s\"" % [caso.get("tutor", ""), fala_tutor]
 	resolvido.modulate.a = 0.0
 	resolvido.visible = true
 	create_tween().tween_property(resolvido, "modulate:a", 1.0, 0.6)
@@ -606,26 +870,19 @@ func _mostrar_resolvido() -> void:
 	_som("vitoria")
 
 
-## Entrega o resultado ao Resumo do Dia (proxima etapa do fluxo).
 func _guardar_resultado() -> void:
 	var hud = caixinha.hud_saude
 	var vinculo: int = hud.vida_atual
 	var vinculo_max: int = hud.vida_maxima
 	var pontos := 100 - erros * 15 - (vinculo_max - vinculo) * 5 - estresse * 2
-	var nota := "C"
-	if pontos >= 90:
-		nota = "S"
-	elif pontos >= 75:
-		nota = "A"
-	elif pontos >= 55:
-		nota = "B"
 	var resultado := {
 		"paciente": caso.get("nome", paciente_id),
 		"tutor": caso.get("tutor", ""),
+		"tutor_id": caso.get("tutor_id", ""),
 		"paciente_id": paciente_id,
-		"nota": nota,
 		"pontos": pontos,
 		"erros": erros,
+		"turnos": turnos,
 		"pistas": pistas.size(),
 		"vinculo": vinculo,
 		"vinculo_max": vinculo_max,
@@ -640,7 +897,6 @@ func _guardar_resultado() -> void:
 
 # ------------------------------------------------------------------ texto
 
-## Mostra um texto na caixa e espera o jogador confirmar antes de chamar `depois`.
 func _dizer(texto: String, depois: Callable) -> void:
 	estado = Estado.TEXTO
 	_depois_do_texto = depois
@@ -662,7 +918,6 @@ func _digitar(texto: String) -> void:
 	_tween_texto.finished.connect(_fim_digitar)
 
 
-## Revela os caracteres ate `n` e toca o blip do narrador a cada 2 letras.
 func _ao_digitar(n: int) -> void:
 	texto_caixa.visible_characters = n
 	if n <= _ultimo_caractere:
