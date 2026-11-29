@@ -301,7 +301,16 @@ func _proxima_fala() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	var total := texto.text.length()
-	var duracao := maxf(total / velocidade_texto, 0.05)
+	var vel := velocidade_texto
+	var cfg := get_node_or_null("/root/GerenciadorConfiguracoes")
+	if cfg != null:
+		var grande: Variant = cfg.call("config_get", "acessibilidade.texto_grande")
+		if grande is bool and grande:
+			texto.add_theme_font_size_override("font_size", 18)
+			vel *= 1.5
+		else:
+			texto.add_theme_font_size_override("font_size", 16)
+	var duracao := maxf(total / vel, 0.05)
 	_tween = create_tween()
 	_tween.tween_method(_ao_digitar, 0, total, duracao)
 	_tween.finished.connect(_texto_completo)
