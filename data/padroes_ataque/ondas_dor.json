@@ -1,9 +1,11 @@
 {
 	"id": "ondas_dor",
 	"nome": "Ondas lentas",
+	"subtitulo": "Desvie e pegue os corações verdes!",
 	"significado": "Dor abdominal (a caixa contrai)",
 	"efeito_caixa": "contrair",
 	"efeito_shader": "dor",
+	"petiscos": true,
 	"duracao": 9.0,
 	"emissoes": [
 		{

@@ -1,0 +1,26 @@
+{
+	"id": "respeito_espaco",
+	"nome": "Respeite o espaço",
+	"subtitulo": "AZUL: fique parado · LARANJA: mexa-se!",
+	"significado": "Reatividade ao toque (fique imóvel na onda azul)",
+	"efeito_caixa": "",
+	"efeito_shader": "dor",
+	"petiscos": true,
+	"duracao": 10.0,
+	"emissoes": [
+		{
+			"tipo": "onda_azul",
+			"intervalo": 2.4,
+			"intervalo_variacao": 0.3,
+			"velocidade": 175.0,
+			"lado": "alternar"
+		},
+		{
+			"tipo": "onda_laranja",
+			"intervalo": 3.5,
+			"intervalo_variacao": 0.4,
+			"velocidade": 170.0,
+			"lado": "alternar"
+		}
+	]
+}

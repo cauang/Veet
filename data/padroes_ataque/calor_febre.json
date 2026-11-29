@@ -1,31 +1,23 @@
 {
 	"id": "calor_febre",
-	"nome": "Ondas de febre",
-	"significado": "Febre / infecção ativa",
-	"efeito_caixa": "",
+	"nome": "Zona de febre",
+	"subtitulo": "Fique dentro do círculo verde fresco!",
+	"significado": "Febre / infecção ativa (zona de conforto térmico)",
+	"efeito_caixa": "zona_termica",
 	"efeito_shader": "febre",
+	"petiscos": true,
 	"duracao": 10.0,
 	"emissoes": [
 		{
 			"tipo": "queda",
 			"estilo": "calor",
-			"intervalo": 0.68,
-			"intervalo_variacao": 0.2,
-			"velocidade": 160.0,
-			"velocidade_variacao": 25.0,
-			"posicao": [0.1, 0.9],
-			"oscilacao": 18.0,
-			"frequencia": 4.5
-		},
-		{
-			"tipo": "espiral",
-			"estilo": "calor",
-			"intervalo": 1.6,
-			"intervalo_variacao": 0.2,
-			"velocidade": 135.0,
-			"origem": [0.5, 0.15],
-			"bracos": 3,
-			"passo_angulo": 0.55
+			"intervalo": 1.15,
+			"intervalo_variacao": 0.25,
+			"velocidade": 145.0,
+			"velocidade_variacao": 20.0,
+			"posicao": [0.12, 0.88],
+			"oscilacao": 14.0,
+			"frequencia": 4.0
 		}
 	]
 }
