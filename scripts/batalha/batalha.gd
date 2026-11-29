@@ -15,7 +15,7 @@ enum Estado { MENU, SUBMENU, TEXTO, ESQUIVA, PRONTUARIO, FIM }
 const CENA_PRONTUARIO: PackedScene = preload("res://scenes/prontuario/prontuario.tscn")
 const SHADER_ATMOSFERA: Shader = preload("res://shaders/batalha_atmosfera.gdshader")
 const SHADER_PACIENTE: Shader = preload("res://shaders/paciente_destaque.gdshader")
-const ORDEM_ACOES_BASE: Array[String] = ["analisar", "ferramenta", "carinho", "diagnostico", "tratamento"]
+const ORDEM_ACOES_BASE: Array[String] = ["analisar", "ferramenta", "carinho", "tratamento"]
 const ROTULOS := {
 	"analisar": "EXAMINAR",
 	"ferramenta": "FERRAMENTA",
@@ -76,6 +76,8 @@ var _confirmacao_saida: CaixaConfirmacao
 var _prontuario: Control
 var _camada_prontuario: CanvasLayer
 var _btn_prontuario: Button
+var _btn_diagnostico: Button
+var _diagnostico_estava_disponivel := false
 var _painel_fase_chefe: PanelContainer
 var _lbl_fase_chefe: Label
 var _lbl_placeholder: Label
@@ -135,6 +137,7 @@ func _ready() -> void:
 	_atualizar_patinha()
 	_atualizar_paciente()
 	_atualizar_shader_atmosfera()
+	_atualizar_botao_diagnostico()
 	_atualizar_tutorial()
 	_animar_paciente()
 	_voltar_ao_menu(_texto_estado_atual())
@@ -208,27 +211,22 @@ func _criar_menu() -> void:
 		if acoes_json.has(id_acao):
 			_acoes_ativas.append(id_acao)
 	if _acoes_ativas.is_empty():
-		_acoes_ativas = ["analisar", "carinho", "diagnostico", "tratamento"]
+		_acoes_ativas = ["analisar", "carinho", "tratamento"]
 
-	var colunas := 3 if _acoes_ativas.size() > 4 else 2
-	menu.columns = colunas
-	if colunas == 3:
-		menu.offset_left = 250.0
-		menu.offset_right = 1030.0
-	else:
-		menu.offset_left = 365.0
-		menu.offset_right = 915.0
+	menu.columns = 2
+	menu.offset_left = 365.0
+	menu.offset_right = 915.0
 
 	for i in _acoes_ativas.size():
 		var id_acao := _acoes_ativas[i]
 		var b := Button.new()
 		b.text = String(ROTULOS.get(id_acao, id_acao.to_upper()))
-		b.custom_minimum_size = Vector2(236 if colunas == 3 else 267, 42)
+		b.custom_minimum_size = Vector2(267, 42)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_override("font", FONTE)
-		b.add_theme_font_size_override("font_size", 12 if colunas == 3 else 13)
+		b.add_theme_font_size_override("font_size", 13)
 		b.mouse_entered.connect(_on_botao_hover.bind(i))
 		b.pressed.connect(_on_botao_pressionado.bind(i))
 		menu.add_child(b)
@@ -269,6 +267,73 @@ func _criar_prontuario() -> void:
 	_btn_prontuario.add_theme_color_override("font_hover_color", COR_SEL)
 	_btn_prontuario.pressed.connect(_abrir_prontuario)
 	add_child(_btn_prontuario)
+
+	# Botao DIAGNOSTICO no canto direito (so aparece e fica disponivel quando permitido).
+	_btn_diagnostico = Button.new()
+	_btn_diagnostico.text = "DIAGNÓSTICO [G]"
+	_btn_diagnostico.position = Vector2(1000, 234)
+	_btn_diagnostico.size = Vector2(250, 42)
+	_btn_diagnostico.focus_mode = Control.FOCUS_NONE
+	_btn_diagnostico.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_btn_diagnostico.visible = false
+	_btn_diagnostico.add_theme_font_override("font", FONTE)
+	_btn_diagnostico.add_theme_font_size_override("font_size", 11)
+	var est_diag := StyleBoxFlat.new()
+	est_diag.bg_color = Color(0.14, 0.11, 0.04, 0.95)
+	est_diag.border_color = COR_SEL
+	est_diag.set_border_width_all(3)
+	var est_diag_hover := est_diag.duplicate() as StyleBoxFlat
+	est_diag_hover.bg_color = Color(0.24, 0.19, 0.06, 0.98)
+	est_diag_hover.border_color = Color(1.0, 0.96, 0.72, 1.0)
+	_btn_diagnostico.add_theme_stylebox_override("normal", est_diag)
+	_btn_diagnostico.add_theme_stylebox_override("hover", est_diag_hover)
+	_btn_diagnostico.add_theme_stylebox_override("pressed", est_diag_hover)
+	_btn_diagnostico.add_theme_stylebox_override("disabled", est_diag)
+	_btn_diagnostico.add_theme_color_override("font_color", COR_SEL)
+	_btn_diagnostico.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.85))
+	_btn_diagnostico.add_theme_color_override("font_disabled_color", COR_USADO)
+	_btn_diagnostico.mouse_entered.connect(func() -> void:
+		if not _btn_diagnostico.disabled:
+			_som("hover"))
+	_btn_diagnostico.pressed.connect(_on_botao_diagnostico)
+	add_child(_btn_diagnostico)
+
+
+func _diagnostico_permitido() -> bool:
+	if diagnostico_confirmado or progresso >= 100:
+		return false
+	var acoes_json: Dictionary = caso.get("acoes", {})
+	if not acoes_json.has("diagnostico"):
+		return false
+	var req := int(acoes_json["diagnostico"].get("requer_pistas", 2))
+	if pistas.size() < req:
+		return false
+	if _eh_chefe_multifase():
+		var permitidas: Variant = _fase_chefe_atual().get("acoes_objetivo", [])
+		if permitidas is Array and not permitidas.has("diagnostico"):
+			return false
+	return true
+
+
+func _atualizar_botao_diagnostico() -> void:
+	if _btn_diagnostico == null:
+		return
+	var permitido := _diagnostico_permitido()
+	var interativo := permitido and (estado == Estado.MENU or estado == Estado.SUBMENU)
+	_btn_diagnostico.visible = permitido
+	_btn_diagnostico.disabled = not interativo
+	_btn_diagnostico.modulate.a = 1.0 if interativo else 0.45
+
+	if permitido and not _diagnostico_estava_disponivel:
+		_btn_diagnostico.pivot_offset = _btn_diagnostico.size * 0.5
+		_btn_diagnostico.scale = Vector2(0.86, 0.86)
+		create_tween().tween_property(_btn_diagnostico, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_diagnostico_estava_disponivel = permitido
+
+
+func _on_botao_diagnostico() -> void:
+	if (estado == Estado.MENU or estado == Estado.SUBMENU) and _diagnostico_permitido():
+		_ativar_acao("diagnostico")
 
 
 func _criar_selo_chefe_e_placeholder() -> void:
@@ -339,8 +404,8 @@ func _atualizar_tutorial() -> void:
 	_painel_tutorial.visible = true
 	if diagnostico_confirmado:
 		_lbl_tutorial.text = "Dra. Helena: \"Diagnóstico fechado! Aplique o TRATAMENTO correto para dar alta.\""
-	elif pistas.size() >= 2:
-		_lbl_tutorial.text = "Dra. Helena: \"Boas pistas! Abra DIAGNÓSTICO ou o PRONTUÁRIO [TAB] para fechar o quadro.\""
+	elif _diagnostico_permitido():
+		_lbl_tutorial.text = "Dra. Helena: \"Boas pistas! O botão DIAGNÓSTICO [G] apareceu no canto direito (ou use o PRONTUÁRIO [TAB]).\""
 	else:
 		_lbl_tutorial.text = "Dra. Helena: \"Use EXAMINAR ou FERRAMENTA para reunir pistas. ACALMAR facilita a esquiva!\""
 
@@ -365,6 +430,7 @@ func _abrir_prontuario() -> void:
 		return
 	estado = Estado.PRONTUARIO
 	cursor.visible = false
+	_atualizar_botao_diagnostico()
 	var motivo_bloqueio := _motivo_tratamento_bloqueado()
 	_prontuario.abrir({
 		"caso": caso,
@@ -470,14 +536,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 		Estado.MENU:
 			if _eh_tecla(evento, KEY_TAB) or _eh_tecla(evento, KEY_P) or _eh_gamepad(evento, JOY_BUTTON_Y):
 				_abrir_prontuario()
-			elif evento.is_action_pressed("ui_left") or _eh_tecla(evento, KEY_A):
-				_mover_menu(wrapi(_indice_menu - 1, 0, _acoes_ativas.size()))
-			elif evento.is_action_pressed("ui_right") or _eh_tecla(evento, KEY_D):
-				_mover_menu(wrapi(_indice_menu + 1, 0, _acoes_ativas.size()))
-			elif evento.is_action_pressed("ui_up") or _eh_tecla(evento, KEY_W):
-				_mover_menu(wrapi(_indice_menu - menu.columns, 0, _acoes_ativas.size()))
-			elif evento.is_action_pressed("ui_down") or _eh_tecla(evento, KEY_S):
-				_mover_menu(wrapi(_indice_menu + menu.columns, 0, _acoes_ativas.size()))
+			elif _eh_tecla(evento, KEY_G) and _diagnostico_permitido():
+				_ativar_acao("diagnostico")
+			elif evento.is_action_pressed("ui_left") or evento.is_action_pressed("ui_right") or _eh_tecla(evento, KEY_A) or _eh_tecla(evento, KEY_D):
+				_mover_menu(_indice_menu ^ 1 if _acoes_ativas.size() == 4 else wrapi(_indice_menu + 1, 0, _acoes_ativas.size()))
+			elif evento.is_action_pressed("ui_up") or evento.is_action_pressed("ui_down") or _eh_tecla(evento, KEY_W) or _eh_tecla(evento, KEY_S):
+				_mover_menu((_indice_menu + 2) % _acoes_ativas.size())
 			elif evento.is_action_pressed("ui_accept"):
 				_ativar_acao(_acoes_ativas[_indice_menu])
 			elif evento.is_action_pressed("ui_cancel"):
@@ -487,6 +551,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		Estado.SUBMENU:
 			if _eh_tecla(evento, KEY_TAB) or _eh_tecla(evento, KEY_P):
 				_abrir_prontuario()
+			elif _eh_tecla(evento, KEY_G) and _diagnostico_permitido():
+				_ativar_acao("diagnostico")
 			elif evento.is_action_pressed("ui_up") or _eh_tecla(evento, KEY_W):
 				_mover_sub(-1)
 			elif evento.is_action_pressed("ui_down") or _eh_tecla(evento, KEY_S):
@@ -592,6 +658,7 @@ func _voltar_ao_menu(texto := "") -> void:
 	menu.modulate.a = 1.0
 	if _btn_prontuario != null:
 		_btn_prontuario.disabled = false
+	_atualizar_botao_diagnostico()
 	if texto != "":
 		_digitar(texto)
 	_marcar_menu()
@@ -813,6 +880,7 @@ func _aplicar_efeitos(ganho: int, variacao_estresse: int) -> void:
 	_atualizar_patinha()
 	_atualizar_paciente()
 	_atualizar_shader_atmosfera()
+	_atualizar_botao_diagnostico()
 	_atualizar_tutorial()
 
 
@@ -1025,6 +1093,7 @@ func _iniciar_esquiva(padrao: String, duracao: float, intensidade: float) -> voi
 	menu.modulate.a = 0.4
 	if _btn_prontuario != null:
 		_btn_prontuario.disabled = true
+	_atualizar_botao_diagnostico()
 	_marcar_menu()
 
 	var mult_estresse := 1.0 + estresse * 0.05
@@ -1051,6 +1120,7 @@ func _on_vida_zerada() -> void:
 	estado = Estado.FIM
 	if _btn_prontuario != null:
 		_btn_prontuario.disabled = true
+	_atualizar_botao_diagnostico()
 
 
 # ------------------------------------------------------------------ fim do caso
@@ -1112,6 +1182,7 @@ func _dizer(texto: String, depois: Callable) -> void:
 	scroll_opcoes.visible = false
 	texto_caixa.visible = true
 	cursor.visible = false
+	_atualizar_botao_diagnostico()
 	_digitar(texto)
 
 
