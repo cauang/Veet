@@ -7,6 +7,8 @@ extends Node
 
 const ROTAS := {
 	"home": "res://scenes/home/tela_home.tscn",
+	"selecao_modo": "res://scenes/home/selecao_modo.tscn",
+	"minigames": "res://scenes/minigames/modo_minigames.tscn",
 	"introducao": "res://scenes/introducao/introducao.tscn",
 	"triagem": "res://scenes/triagem/triagem.tscn",
 	"batalha": "res://scenes/batalha/batalha.tscn",
