@@ -76,6 +76,7 @@ var _prontuario: Control
 var _btn_prontuario: Button
 var _lbl_fase_chefe: Label
 var _lbl_placeholder: Label
+var _lbl_tutorial: Label
 var _ultimo_padrao_id := ""
 var _ultimo_padrao_nome := ""
 var _ultimo_caractere := 0
@@ -123,11 +124,14 @@ func _ready() -> void:
 	caixinha.dica_derrota = String(caso.get("dica_derrota", "Use ACALMAR para reduzir o estresse e facilitar a esquiva."))
 
 	_importar_dados_triagem()
+	if _eh_chefe_multifase() and _audio != null and _audio.has_method("tocar_musica_chefe"):
+		_audio.call("tocar_musica_chefe", paciente_id)
 	barra_diagnostico.value = float(progresso)
 	barra_estresse.value = float(estresse)
 	_atualizar_patinha()
 	_atualizar_paciente()
 	_atualizar_shader_atmosfera()
+	_atualizar_tutorial()
 	_animar_paciente()
 	_voltar_ao_menu(_texto_estado_atual())
 
@@ -282,7 +286,36 @@ func _criar_selo_chefe_e_placeholder() -> void:
 	_lbl_placeholder.visible = false
 	add_child(_lbl_placeholder)
 
+	_lbl_tutorial = Label.new()
+	_lbl_tutorial.position = Vector2(24, 18)
+	_lbl_tutorial.size = Vector2(410, 74)
+	_lbl_tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_tutorial.add_theme_font_override("font", FONTE)
+	_lbl_tutorial.add_theme_font_size_override("font_size", 10)
+	_lbl_tutorial.add_theme_color_override("font_color", Color(0.659, 0.835, 0.729))
+	_lbl_tutorial.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.92))
+	_lbl_tutorial.add_theme_constant_override("shadow_offset_x", 2)
+	_lbl_tutorial.add_theme_constant_override("shadow_offset_y", 2)
+	_lbl_tutorial.add_theme_constant_override("line_spacing", 6)
+	_lbl_tutorial.visible = false
+	add_child(_lbl_tutorial)
+
 	_atualizar_selo_chefe()
+
+
+func _atualizar_tutorial() -> void:
+	if _lbl_tutorial == null:
+		return
+	if paciente_id != "fibonacci" or _eh_chefe_multifase() or progresso >= 100:
+		_lbl_tutorial.visible = false
+		return
+	_lbl_tutorial.visible = true
+	if diagnostico_confirmado:
+		_lbl_tutorial.text = "Dra. Helena: \"Diagnóstico fechado! Aplique o TRATAMENTO correto para dar alta.\""
+	elif pistas.size() >= 2:
+		_lbl_tutorial.text = "Dra. Helena: \"Boas pistas! Agora abra DIAGNÓSTICO ou o PRONTUÁRIO [TAB] para fechar o quadro.\""
+	else:
+		_lbl_tutorial.text = "Dra. Helena: \"Use EXAMINAR ou FERRAMENTA para reunir pistas. ACALMAR facilita a esquiva!\""
 
 
 func _atualizar_selo_chefe() -> void:
@@ -737,6 +770,7 @@ func _aplicar_efeitos(ganho: int, variacao_estresse: int) -> void:
 	_atualizar_patinha()
 	_atualizar_paciente()
 	_atualizar_shader_atmosfera()
+	_atualizar_tutorial()
 
 
 func _atualizar_patinha() -> void:
@@ -955,11 +989,15 @@ func _iniciar_esquiva(padrao: String, duracao: float, intensidade: float) -> voi
 		mult_estresse += 0.15
 	if _patinha_aliviada:
 		mult_estresse *= 0.85
+	if _audio != null and _audio.has_method("definir_intensidade_esquiva"):
+		_audio.call("definir_intensidade_esquiva", true)
 	caixinha.iniciar_esquiva(padrao, duracao, intensidade * mult_estresse)
 
 
 func _on_esquiva_terminou() -> void:
 	caixinha.encerrar_esquiva()
+	if _audio != null and _audio.has_method("definir_intensidade_esquiva"):
+		_audio.call("definir_intensidade_esquiva", false)
 	_patinha_aliviada = false
 	_atualizar_patinha()
 	_registrar_padrao_diario()
