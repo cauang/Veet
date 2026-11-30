@@ -1,27 +1,27 @@
 extends Node
 ## Rotas e transicoes do jogo (autoload "GerenciadorCenas").
 ##
-## Centraliza os caminhos das cenas e a ordem do fluxo principal, para que
-## nenhuma cena precise conhecer a proxima. Fluxo atual:
-##   Home -> Introducao -> Triagem -> Batalha
+## Centraliza os caminhos das cenas e delega a ordem dos dias e casos ao
+## GerenciadorProgresso, para que nenhuma cena precise conhecer a proxima.
 ## Cada cena do fluxo chama GerenciadorCenas.avancar() quando termina.
 
 const ROTAS := {
 	"home": "res://scenes/home/tela_home.tscn",
+	"selecao_modo": "res://scenes/home/selecao_modo.tscn",
+	"minigames": "res://scenes/minigames/modo_minigames.tscn",
 	"introducao": "res://scenes/introducao/introducao.tscn",
 	"triagem": "res://scenes/triagem/triagem.tscn",
 	"batalha": "res://scenes/batalha/batalha.tscn",
 	"resumo": "res://scenes/resumo_dia/resumo_dia.tscn",
+	"final": "res://scenes/final_semana/final_semana.tscn",
 }
-
-## Ordem das etapas apos apertar JOGAR. Para encaixar uma tela nova
-## (ex.: "prontuario"), registre a rota acima e coloque o nome aqui.
-const FLUXO_JOGO: Array[String] = ["introducao", "triagem", "batalha", "resumo"]
 
 const DURACAO_FADE := 0.4
 
-var etapa_atual := -1
-## Dados que uma cena deixa para a proxima (ex.: a batalha entrega o resultado ao resumo).
+## true enquanto o jogador esta dentro de uma campanha iniciada pela Home
+## (e nao rodando uma cena isolada com F6).
+var _em_fluxo := false
+## Mantido por compatibilidade com cenas que leem o ultimo resultado diretamente.
 var dados_partida: Dictionary = {}
 var _ocupado := false
 var _cortina: ColorRect
@@ -48,28 +48,45 @@ func _criar_cortina() -> void:
 
 ## true quando a cena atual foi aberta pelo fluxo do jogo (e nao rodando solta com F6).
 func em_fluxo() -> bool:
-	return etapa_atual >= 0
+	return _em_fluxo
 
 
-## Inicia o fluxo principal (chamado pelo botao JOGAR da Home).
+## Inicia uma nova semana (chamado por JOGAR / NOVO JOGO na Home ou Resumo).
 ## `cortina_ja_fechada` = true quando a cena de origem ja escureceu a tela.
 func iniciar_jogo(cortina_ja_fechada := false) -> void:
-	etapa_atual = -1
+	_em_fluxo = true
 	dados_partida = {}
-	avancar(cortina_ja_fechada)
+	var primeira_rota := GerenciadorProgresso.iniciar_nova_semana()
+	ir_para(primeira_rota, cortina_ja_fechada)
 
 
-## Vai para a proxima etapa do fluxo; ao fim do fluxo volta para a Home.
+## Retoma a semana a partir do ultimo ponto salvo em saves/.
+func continuar_jogo(cortina_ja_fechada := false) -> void:
+	if not GerenciadorProgresso.carregar() or not GerenciadorProgresso.tem_save_em_andamento():
+		iniciar_jogo(cortina_ja_fechada)
+		return
+	_em_fluxo = true
+	dados_partida = GerenciadorProgresso.ultimo_resultado()
+	var rota := GerenciadorProgresso.etapa_atual()
+	if not ROTAS.has(rota):
+		rota = "triagem"
+	ir_para(rota, cortina_ja_fechada)
+
+
+## Vai para a proxima etapa do fluxo (proximo caso, resumo do dia, proximo dia ou Home).
 func avancar(cortina_ja_fechada := false) -> void:
-	etapa_atual += 1
-	if etapa_atual >= FLUXO_JOGO.size():
+	if not _em_fluxo:
 		voltar_ao_menu(cortina_ja_fechada)
 		return
-	ir_para(FLUXO_JOGO[etapa_atual], cortina_ja_fechada)
+	var proxima := GerenciadorProgresso.avancar_etapa()
+	if proxima == "home" or not ROTAS.has(proxima):
+		voltar_ao_menu(cortina_ja_fechada)
+		return
+	ir_para(proxima, cortina_ja_fechada)
 
 
 func voltar_ao_menu(cortina_ja_fechada := false) -> void:
-	etapa_atual = -1
+	_em_fluxo = false
 	ir_para("home", cortina_ja_fechada)
 
 

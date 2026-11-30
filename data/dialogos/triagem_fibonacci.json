@@ -1,15 +1,185 @@
 {
-  "id": "triagem_fibonacci",
-  "falas": [
-    { "quem": "euler", "nome": "", "expressao": "neutro", "anim": "idle", "sem_retrato": true,
-      "texto": "* O Prof. Euler entra com duas caixas de transporte." },
-    { "quem": "euler", "nome": "Prof. Euler", "expressao": "neutro", "anim": "falar",
-      "texto": "Boa noite, aluno. O módulo de comportamento do Fibonacci apresentou uma anomalia de eficiência nas últimas 24 horas." },
-    { "quem": "helena", "nome": "Dra. Helena", "expressao": "falando", "anim": "falar",
-      "texto": "Esse é o Prof. Euler, tutor do Fibonacci e do Sultão. Ouça o relato com atenção." },
-    { "quem": "euler", "nome": "Prof. Euler", "expressao": "falando", "anim": "falar",
-      "texto": "Ele reduziu a ingestão de ração em 75% e emite um sinal sonoro agudo quando aplico pressão no quadrante inferior." },
-    { "quem": "euler", "nome": "", "expressao": "neutro", "anim": "idle", "sem_retrato": true,
-      "texto": "* Dentro da caixa, Fibonacci encolhe as orelhas. A hora da verdade chegou." }
-  ]
+	"id": "triagem_fibonacci",
+	"caso_id": "fibonacci",
+	"tutor_id": "euler",
+	"tutor_nome": "Prof. Euler",
+	"paciente_nome": "Fibonacci",
+	"estresse_inicial_base": 2,
+	"inicio": "chegada",
+	"nos": {
+		"chegada": {
+			"falas": [
+				{
+					"quem": "euler",
+					"nome": "",
+					"expressao": "neutro",
+					"anim": "idle",
+					"sem_retrato": true,
+					"texto": "* O Prof. Euler entra com uma caixa de transporte cinza e um caderno de anotações."
+				},
+				{
+					"quem": "euler",
+					"nome": "Prof. Euler",
+					"expressao": "neutro",
+					"anim": "falar",
+					"texto": "Bom dia, aluno. O módulo de comportamento do Fibonacci apresentou uma anomalia de eficiência nas últimas 24 horas."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "sorrindo",
+					"anim": "falar",
+					"texto": "Esse é o Prof. Euler, tutor do Fibonacci. Faça uma boa anamnese — suas perguntas já trazem pistas para o Prontuário."
+				}
+			],
+			"proximo": "perguntas"
+		},
+		"perguntas": {
+			"titulo_opcoes": "Anamnese do Fibonacci — escolha suas perguntas",
+			"max_escolhas": 2,
+			"proximo_apos_escolhas": "encerramento",
+			"opcoes": [
+				{
+					"id": "clinica",
+					"tipo": "clinica",
+					"rotulo": "Quais sintomas físicos exatos o senhor notou na rotina dele?",
+					"texto_jogador": "Quais foram os sintomas físicos exatos que o senhor notou na rotina dele?",
+					"efeitos": {
+						"pista": "Dor à palpação abdominal",
+						"confianca": 1
+					},
+					"proximo": "resp_clinica"
+				},
+				{
+					"id": "contexto",
+					"tipo": "contexto",
+					"rotulo": "Ele andou perto do Bloco de Exatas ou comeu algo diferente?",
+					"texto_jogador": "O Fibonacci costuma passear perto do Bloco de Exatas ou comeu algo na cantina?",
+					"efeitos": {
+						"pista": "Foi visto nos arbustos do Bloco T",
+						"hipotese": "Ingestão de corpo estranho"
+					},
+					"proximo": "resp_contexto"
+				},
+				{
+					"id": "acolhimento",
+					"tipo": "acolhimento",
+					"rotulo": "Fique tranquilo, vamos cuidar bem dele. Como ele está hoje?",
+					"texto_jogador": "Pode ficar tranquilo, vamos cuidar bem dele. Como ele está se comportando hoje?",
+					"efeitos": {
+						"confianca": 1,
+						"estresse": -1
+					},
+					"proximo": "resp_acolhimento"
+				},
+				{
+					"id": "armadilha",
+					"tipo": "armadilha",
+					"rotulo": "Será que não é só manha porque o senhor mudou a ração?",
+					"texto_jogador": "Será que não é só manha dele por causa da rotina ou da ração?",
+					"efeitos": {
+						"confianca": -1,
+						"estresse": 1
+					},
+					"proximo": "resp_armadilha"
+				}
+			]
+		},
+		"resp_clinica": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "euler",
+					"nome": "Prof. Euler",
+					"expressao": "falando",
+					"anim": "falar",
+					"texto": "Ele reduziu a ingestão de ração em 75% e emite um sinal sonoro agudo quando aplico pressão no quadrante inferior do chassi dele."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "sorrindo",
+					"anim": "falar",
+					"texto": "Ótima pergunta! Anotei dor à palpação abdominal no seu Prontuário."
+				}
+			]
+		},
+		"resp_contexto": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "euler",
+					"nome": "Prof. Euler",
+					"expressao": "falando",
+					"anim": "falar",
+					"texto": "Negativo quanto à cantina. Mas minha colega de laboratório disse que o viu caçando algo perto dos arbustos do Bloco T ontem à noite."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "neutro",
+					"anim": "falar",
+					"texto": "Arbustos do Bloco T... vale considerar ingestão de corpo estranho ou intoxicação leve."
+				}
+			]
+		},
+		"resp_acolhimento": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "euler",
+					"nome": "Prof. Euler",
+					"expressao": "preocupado",
+					"anim": "falar",
+					"texto": "...Obrigado. Ele está mais quieto que o normal. Isso me preocupa mais do que eu admito em voz alta."
+				},
+				{
+					"quem": "protagonista",
+					"nome": "",
+					"expressao": "neutro",
+					"anim": "idle",
+					"sem_retrato": true,
+					"texto": "* O Prof. Euler solta os ombros. Dentro da caixa, Fibonacci parece um pouco menos tenso."
+				}
+			]
+		},
+		"resp_armadilha": {
+			"voltar_ao_hub": true,
+			"falas": [
+				{
+					"quem": "euler",
+					"nome": "Prof. Euler",
+					"expressao": "surpreso",
+					"anim": "falar",
+					"texto": "Manha não explica uma queda de 75% no consumo com vocalização dolorosa. Prefiro dados objetivos, aluno."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "preocupado",
+					"anim": "falar",
+					"texto": "Cuidado com o tom, residente. Tutores tensos deixam o paciente ainda mais agitado."
+				}
+			]
+		},
+		"encerramento": {
+			"falas": [
+				{
+					"quem": "euler",
+					"nome": "",
+					"expressao": "neutro",
+					"anim": "idle",
+					"sem_retrato": true,
+					"texto": "* Dentro da caixa, Fibonacci encolhe as orelhas e solta um miado baixo."
+				},
+				{
+					"quem": "helena",
+					"nome": "Dra. Helena",
+					"expressao": "sorrindo",
+					"anim": "acenar",
+					"texto": "Muito bem. Vamos levar o Fibonacci para a mesa de exame e confirmar o que está acontecendo!"
+				}
+			]
+		}
+	}
 }

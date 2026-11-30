@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/final_semana/final_semana.gd" id="1_final"]
+[ext_resource type="PackedScene" path="res://scenes/componentes/cenario_clinica.tscn" id="2_cenario"]
+
+[node name="FinalSemana" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_final")
+
+[node name="Fundo" parent="." instance=ExtResource("2_cenario")]
+modulate = Color(0.45, 0.42, 0.48, 1)
+layout_mode = 1

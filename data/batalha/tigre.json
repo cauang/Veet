@@ -1,0 +1,213 @@
+{
+	"id": "tigre",
+	"paciente": "tigre",
+	"sprite_id": "tigre",
+	"nome": "Tigre",
+	"tutor": "Dona Rita",
+	"tutor_id": "rita",
+	"temperamento": "bravo",
+	"estresse_inicial": 3,
+	"validacao_clinica_pendente": true,
+	"aviso_clinico": "Validar conduta com professor/preceptor de Medicina Veterinária da UNIFOR.",
+	"dica_derrota": "O Tigre tem temperamento bravo: ofereça petisco e mantenha distância respeitosa antes de tocar na pata inchada!",
+	"texto_estados": {
+		"neutro": "* Tigre encara você de lado, protegendo a pata dianteira.",
+		"assustado": "* Tigre recua na mesa com as orelhas para trás.",
+		"dor": "* Tigre encolhe a pata inchada e solta um grunhido baixo.",
+		"agressivo": "* Tigre chia alto e arqueia as costas! Os ataques ficam mais rápidos.",
+		"aliviado": "* Tigre abaixa a guarda e aceita sua presença.",
+		"curado": "* Tigre ergue o peito, orgulhoso, com a pata bem cuidada."
+	},
+	"acoes": {
+		"analisar": {
+			"titulo": "Examinar",
+			"opcoes": [
+				{
+					"id": "inspecionar_pata",
+					"rotulo": "Inspecionar a pata inchada",
+					"progresso": 15,
+					"estresse": 2,
+					"estresse_maximo": 7,
+					"pista": "Inchaço quente na pata dianteira",
+					"padrao": "dor_localizada",
+					"duracao": 9,
+					"texto": "* Você observa a pata inchada e quente ao toque.\n* Ele protege a região com cuidado. Pista registrada!"
+				},
+				{
+					"id": "procurar_ferida",
+					"rotulo": "Afastar o pelo sob a pata",
+					"progresso": 15,
+					"estresse": 1,
+					"estresse_maximo": 6,
+					"pista": "Pequena ferida perfurante sob o pelo",
+					"minigame": "lanterna_clinica",
+					"minigame_cfg": { "moveis": false },
+					"texto": "* Você ilumina cuidadosamente a pelagem da pata.\n* Encontre os focos da ferida escondidos sob o pelo!"
+				},
+				{
+					"id": "observar_marcha",
+					"rotulo": "Observar como ele apoia a pata",
+					"progresso": 10,
+					"estresse": 0,
+					"pista": "Sem deformidade óssea aparente na marcha",
+					"padrao": "rajada_diagonal",
+					"duracao": 8,
+					"texto": "* Ele manca por dor, mas o alinhamento do osso parece preservado."
+				}
+			]
+		},
+		"ferramenta": {
+			"titulo": "Ferramenta Clínica",
+			"opcoes": [
+				{
+					"id": "termometro_tigre",
+					"rotulo": "Termômetro clínico",
+					"requer_ferramenta": "termometro",
+					"progresso": 15,
+					"estresse": 1,
+					"pista": "Febre leve confirmada no termômetro",
+					"padrao": "calor_febre",
+					"duracao": 9,
+					"texto": "* O termômetro indica febre leve — sinal forte de processo infeccioso!\n* Pista registrada no Prontuário."
+				},
+				{
+					"id": "estetoscopio_tigre",
+					"rotulo": "Estetoscópio (ausculta cardíaca)",
+					"requer_ferramenta": "estetoscopio",
+					"progresso": 10,
+					"estresse": 0,
+					"pista": "Frequência cardíaca elevada por dor",
+					"minigame": "ritmo_ecg",
+					"texto": "* Você ausculta o coração acelerado do Tigre.\n* Acompanhe o ritmo do batimento no ECG!"
+				}
+			]
+		},
+		"carinho": {
+			"titulo": "Acalmar",
+			"opcoes": [
+				{
+					"id": "petisco_tigre",
+					"rotulo": "Oferecer petisco na mesa",
+					"progresso": 10,
+					"estresse": -3,
+					"curar_vinculo": 1,
+					"padrao": "dor_localizada",
+					"duracao": 6,
+					"texto": "* Tigre fareja o petisco, come rápido e finalmente abaixa as garras!"
+				},
+				{
+					"id": "distancia",
+					"rotulo": "Manter distância respeitosa",
+					"progresso": 5,
+					"estresse": -2,
+					"padrao": "respeito_espaco",
+					"duracao": 8,
+					"texto": "* Você recua um passo e respeita o espaço dele.\n* Dica: fique imóvel na onda azul e mova-se na laranja!"
+				},
+				{
+					"id": "toque_brusco",
+					"rotulo": "Acariciar a cabeça direto",
+					"progresso": 0,
+					"estresse": 3,
+					"padrao": "rajada_diagonal",
+					"duracao": 9,
+					"intensidade": 1.2,
+					"texto": "* Ele não gostou do toque inesperado! Tigre chia e o Estresse dispara."
+				}
+			]
+		},
+		"diagnostico": {
+			"titulo": "Diagnóstico",
+			"requer_pistas": 2,
+			"texto_sem_pistas": "* Reúna pelo menos 2 pistas antes de fechar o diagnóstico do Tigre.",
+			"opcoes": [
+				{
+					"id": "abscesso",
+					"rotulo": "Abscesso por mordedura",
+					"correta": true,
+					"progresso": 20,
+					"estresse": 0,
+					"padrao": "dor_localizada",
+					"duracao": 8,
+					"texto": "* Inchaço quente, febre leve e marca de briga confirmam abscesso por mordedura!\n* Diagnóstico registrado no Prontuário."
+				},
+				{
+					"id": "fratura",
+					"rotulo": "Fratura na pata",
+					"correta": false,
+					"progresso": 0,
+					"estresse": 2,
+					"padrao": "rajada_diagonal",
+					"duracao": 9,
+					"texto": "* Não explica a febre leve nem o inchaço quente com ferida.\n* Tigre fica ainda mais irritado."
+				},
+				{
+					"id": "corpo_estranho_pata",
+					"rotulo": "Espinho / corpo estranho simples",
+					"correta": false,
+					"progresso": 0,
+					"estresse": 2,
+					"padrao": "dor_localizada",
+					"duracao": 9,
+					"texto": "* Há sinais claros de infecção ativa após briga.\n* Revise as pistas no Prontuário [TAB]."
+				}
+			]
+		},
+		"tratamento": {
+			"titulo": "Tratamento",
+			"requer_diagnostico": true,
+			"texto_sem_diagnostico": "* Confirme o diagnóstico primeiro antes de tratar a pata do Tigre.",
+			"opcoes": [
+				{
+					"id": "drenagem_antibiotico",
+					"rotulo": "Drenagem, limpeza, antibiótico e analgesia",
+					"correto": true,
+					"conclui_caso": true,
+					"progresso": 25,
+					"estresse": 0,
+					"minigame": "procedimento_final",
+					"texto": "* Drenagem cuidadosa, limpeza da ferida, antibioticoterapia e analgesia.\n* Conduza o curativo de precisão para liberar o Tigre!"
+				},
+				{
+					"id": "limpeza_sem_atb",
+					"rotulo": "Apenas limpeza local e analgesia",
+					"correto": false,
+					"parcial": true,
+					"progresso": 25,
+					"estresse": 0,
+					"padrao": "calor_febre",
+					"duracao": 9,
+					"texto": "* A dor diminuiu, mas sem cobertura antibiótica o abscesso pode voltar.\n* Alta com ressalvas — acompanhamento necessário."
+				},
+				{
+					"id": "so_analgesico",
+					"rotulo": "Apenas analgésico oral",
+					"correto": false,
+					"progresso": 0,
+					"estresse": 2,
+					"padrao": "calor_febre",
+					"duracao": 10,
+					"intensidade": 1.25,
+					"texto": "* Apenas analgésico não trata a infecção — o abscesso piora e a febre sobe!"
+				},
+				{
+					"id": "imobilizar",
+					"rotulo": "Imobilizar como fratura",
+					"correto": false,
+					"progresso": 0,
+					"estresse": 3,
+					"padrao": "rajada_diagonal",
+					"duracao": 10,
+					"intensidade": 1.25,
+					"texto": "* Imobilizar uma pata com abscesso comprime a infecção e piora a dor!"
+				}
+			]
+		}
+	},
+	"fim": {
+		"texto": "* Tigre apoia a pata aliviado e pisca devagar em agradecimento.",
+		"texto_parcial": "* Tigre saiu mais tranquilo, mas Dona Rita precisará trazê-lo de volta para reavaliar a infecção.",
+		"fala_tutor": "Esse aí tem sete vidas e já gastou umas três no campus. Obrigada, doutor!",
+		"fala_tutor_parcial": "Vou ficar de olho nele lá no bloco, mas acho que ainda vamos precisar voltar."
+	}
+}

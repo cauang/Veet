@@ -31,7 +31,7 @@ position = Vector2(620, 500)
 scale = Vector2(4, 4)
 id = "helena"
 
-[node name="Euler" parent="Palco" instance=ExtResource("3_personagem")]
+[node name="Tutor" parent="Palco" instance=ExtResource("3_personagem")]
 unique_name_in_owner = true
 position = Vector2(960, 500)
 scale = Vector2(4, 4)

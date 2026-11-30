@@ -15,10 +15,13 @@ const MUSICA_EMOTIVA: AudioStream = preload("res://assets/audio/Sons/Ambiente/am
 ## Musica de cada rota do GerenciadorCenas (a Home toca a propria, em tela_home.gd).
 ## Cada cena tem a sua; para trocar, mude a faixa e o volume aqui.
 const MUSICAS_CENAS := {
+	"selecao_modo": {"faixa": MUSICA_HOME, "volume": -14.0},
+	"minigames": {"faixa": MUSICA_RITMO, "volume": -15.0},
 	"introducao": {"faixa": MUSICA_CALMA, "volume": -12.0},
 	"triagem": {"faixa": MUSICA_EMOTIVA, "volume": -13.0},
 	"batalha": {"faixa": MUSICA_RITMO, "volume": -15.0},
 	"resumo": {"faixa": MUSICA_CALMA, "volume": -12.0},
+	"final": {"faixa": MUSICA_EMOTIVA, "volume": -11.0},
 }
 
 const SOM_MIADO: AudioStream = preload("res://assets/audio/Sons/GatoETutor/miado-dragon-studio-cute-cat-meow-472372.mp3")
@@ -116,7 +119,27 @@ func tocar_musica_cena(rota: String, fade := 1.5) -> void:
 		parar_musica(0.6)
 		return
 	var dados: Dictionary = MUSICAS_CENAS[rota]
+	_musica.pitch_scale = 1.0
 	tocar_musica(dados["faixa"], fade, float(dados["volume"]))
+
+
+## Toca tema dedicado do chefe (assets/audio/musica/chefe_<id>.ogg) ou variacao ritmada.
+func tocar_musica_chefe(chefe_id: String) -> void:
+	var caminho := "res://assets/audio/musica/chefe_%s.ogg" % chefe_id
+	if ResourceLoader.exists(caminho):
+		_musica.pitch_scale = 1.0
+		tocar_musica(load(caminho), 1.2, -13.0)
+	else:
+		_musica.pitch_scale = 1.08
+		tocar_musica(MUSICA_RITMO, 1.0, -13.0)
+
+
+## Destaca sutilmente a trilha durante a fase de esquiva.
+func definir_intensidade_esquiva(ativa: bool) -> void:
+	if not _musica.playing:
+		return
+	var alvo_db := -12.5 if ativa else -15.0
+	create_tween().tween_property(_musica, "volume_db", alvo_db, 0.35).set_trans(Tween.TRANS_SINE)
 
 
 # ----------------------------------------------------------------- efeitos
@@ -212,3 +235,30 @@ func bonus() -> void:
 func derrota() -> void:
 	parar_musica(0.4)
 	tocar(SOM_DERROTA, -4.0)
+
+
+## SFX de dano na esquiva (carrega assets/audio/sfx/dano.wav se existir).
+func dano() -> void:
+	var caminho := "res://assets/audio/sfx/dano.wav"
+	if ResourceLoader.exists(caminho):
+		tocar(load(caminho), -2.0, randf_range(0.95, 1.05))
+	else:
+		tocar(SOM_CARIMBO, -3.0, randf_range(0.62, 0.72))
+
+
+## SFX de erro clinico (diagnostico/tratamento errado).
+func erro_clinico() -> void:
+	var caminho := "res://assets/audio/sfx/erro_clinico.wav"
+	if ResourceLoader.exists(caminho):
+		tocar(load(caminho), -2.0)
+	else:
+		tocar(VOZES["euler"], -2.0, 0.55)
+
+
+## SFX de folha virando ao abrir o Prontuario.
+func papel() -> void:
+	var caminho := "res://assets/audio/sfx/papel_folheando.wav"
+	if ResourceLoader.exists(caminho):
+		tocar(load(caminho), -4.0)
+	else:
+		tocar(SOM_CLIQUE, -8.0, 1.8)

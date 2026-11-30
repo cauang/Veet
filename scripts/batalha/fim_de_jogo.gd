@@ -13,6 +13,7 @@ signal voltar_ao_menu()
 
 var _audio: Node
 var _tween: Tween
+var _lbl_dica: Label
 
 
 func _ready() -> void:
@@ -26,9 +27,16 @@ func _ready() -> void:
 	painel.resized.connect(_atualizar_pivo)
 
 
-func abrir() -> void:
+func abrir(dica := "") -> void:
 	if visible:
 		return
+
+	if dica != "":
+		_garantir_label_dica()
+		_lbl_dica.text = "Dica da Dra. Helena:\n" + dica
+		_lbl_dica.visible = true
+	elif _lbl_dica != null:
+		_lbl_dica.visible = false
 
 	# Garante tamanho/ancoras corretos mesmo quando filho de Node2D via CanvasLayer.
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -55,6 +63,31 @@ func abrir() -> void:
 
 func _atualizar_pivo() -> void:
 	painel.pivot_offset = painel.size * 0.5
+
+
+func _garantir_label_dica() -> void:
+	if _lbl_dica != null:
+		return
+	var caixa := painel.find_child("Coluna", true, false)
+	if caixa == null:
+		for filho in painel.get_children():
+			if filho is MarginContainer and filho.get_child_count() > 0:
+				caixa = filho.get_child(0)
+				break
+	if caixa == null:
+		return
+	_lbl_dica = Label.new()
+	_lbl_dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_dica.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_dica.custom_minimum_size = Vector2(460, 0)
+	_lbl_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_dica.add_theme_font_override("font", preload("res://assets/fontes/PressStart2P-Regular.ttf"))
+	_lbl_dica.add_theme_font_size_override("font_size", 10)
+	_lbl_dica.add_theme_color_override("font_color", Color(0.659, 0.835, 0.729))
+	_lbl_dica.add_theme_constant_override("line_spacing", 8)
+	caixa.add_child(_lbl_dica)
+	if caixa.get_child_count() >= 2:
+		caixa.move_child(_lbl_dica, caixa.get_child_count() - 2)
 
 
 func _on_tentar() -> void:

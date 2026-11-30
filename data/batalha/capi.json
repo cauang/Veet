@@ -1,0 +1,231 @@
+{
+	"id": "capi",
+	"paciente": "capi",
+	"sprite_id": "capivara",
+	"nome": "Capi",
+	"tutor": "Dona Rita",
+	"tutor_id": "rita",
+	"temperamento": "estoico",
+	"estresse_inicial": 2,
+	"validacao_clinica_pendente": true,
+	"aviso_clinico": "Caso fictício/adaptado para fins lúdicos (animal silvestre). Validar manejo educativo com docente da UNIFOR.",
+	"dica_derrota": "A luta da Capi tem 3 fases: 1) ACALMAR 2x, 2) EXAMINAR/FERRAMENTA 2x (use a lanterna clínica!), 3) DIAGNÓSTICO e TRATAMENTO completo (ferida + carrapatos).",
+	"fases_chefe": [
+		{
+			"numero": 1,
+			"titulo": "Conquistar a calma da Capi (ACALMAR)",
+			"acoes_objetivo": ["carinho"],
+			"requisito_acoes": 2,
+			"variante_sprite": "",
+			"aviso_tratamento": "Fase 1/3: primeiro ACALME a Capi (2 ações) para ela deixar você examinar a pata.",
+			"padroes": ["ondas_dor", "dor_localizada"]
+		},
+		{
+			"numero": 2,
+			"titulo": "Investigar ferida e pele (EXAMINAR / FERRAMENTA)",
+			"acoes_objetivo": ["analisar", "ferramenta"],
+			"requisito_acoes": 2,
+			"variante_sprite": "fase2_ferida",
+			"texto_transicao": "* [FASE 2/3] A Capi finalmente relaxa a postura e mostra a pata ferida! Agora use EXAMINAR e FERRAMENTA.",
+			"aviso_tratamento": "Fase 2/3: conclua o exame físico e o uso das ferramentas antes de tratar.",
+			"padroes": ["ziguezague", "calor_febre"]
+		},
+		{
+			"numero": 3,
+			"titulo": "Fechar diagnóstico e carimbar a alta!",
+			"acoes_objetivo": ["diagnostico", "tratamento"],
+			"requisito_acoes": 1,
+			"variante_sprite": "fase3_carrapatos",
+			"texto_transicao": "* [FASE 3/3] Ferida infectada e carrapatos expostos! Feche o DIAGNÓSTICO e aplique o TRATAMENTO completo.",
+			"padroes": ["caotico_espiral", "ziguezague", "calor_febre"]
+		}
+	],
+	"texto_estados": {
+		"neutro": "* Capi observa a sala com serenidade imponente. O passarinho pisca.",
+		"assustado": "* Capi fica rígida e o passarinho bate as asas preocupado.",
+		"dor": "* Capi poupa a pata dianteira, escondendo a dor sob calma.",
+		"agressivo": "* Capi ergue o queixo com firmeza — o desconforto está no limite.",
+		"aliviado": "* Capi solta um suspiro tranquilo e o passarinho se ajeita.",
+		"curado": "* Capi se espreguiça serena. O campus inteiro respira aliviado!"
+	},
+	"acoes": {
+		"analisar": {
+			"titulo": "Examinar",
+			"opcoes": [
+				{
+					"id": "pata_capi",
+					"rotulo": "Examinar a pata dianteira",
+					"progresso": 15,
+					"estresse": 1,
+					"pista": "Ferida infectada na pata dianteira",
+					"padrao": "dor_localizada",
+					"duracao": 9,
+					"texto": "* Há uma ferida inflamada com secreção na pata dianteira esquerda.\n* Pista registrada: ferida infectada na pata."
+				},
+				{
+					"id": "pelagem_capi",
+					"rotulo": "Inspecionar a pelagem e orelhas",
+					"progresso": 15,
+					"estresse": 0,
+					"pista": "Infestação visível por carrapatos",
+					"minigame": "lanterna_clinica",
+					"minigame_cfg": { "moveis": true },
+					"texto": "* Você examina a pelagem espessa da Capi.\n* Ilumine os carrapatos que tentam escapar no escuro!"
+				}
+			]
+		},
+		"ferramenta": {
+			"titulo": "Ferramenta Clínica",
+			"opcoes": [
+				{
+					"id": "lanterna_capi",
+					"rotulo": "Lanterna clínica (avaliar ferida e pele)",
+					"requer_ferramenta": "lanterna_clinica",
+					"progresso": 15,
+					"estresse": 0,
+					"pista": "Ferida infectada na pata dianteira",
+					"minigame": "lanterna_clinica",
+					"minigame_cfg": { "moveis": true },
+					"texto": "* Você acende a Lanterna Clínica para examinar a ferida e os carrapatos.\n* Mantenha a luz sobre os 3 focos clínicos!"
+				},
+				{
+					"id": "termometro_capi",
+					"rotulo": "Termômetro clínico",
+					"requer_ferramenta": "termometro",
+					"progresso": 10,
+					"estresse": 1,
+					"pista": "Temperatura elevada e apetite reduzido",
+					"padrao": "calor_febre",
+					"duracao": 9,
+					"texto": "* Febre leve confirmada, compatível com a infecção na pata."
+				},
+				{
+					"id": "estetoscopio_capi",
+					"rotulo": "Estetoscópio (ausculta geral)",
+					"requer_ferramenta": "estetoscopio",
+					"progresso": 10,
+					"estresse": 0,
+					"pista": "Frequência cardiorrespiratória estável",
+					"padrao": "ondas_dor",
+					"duracao": 8,
+					"texto": "* Coração forte e pulmões limpos — a Capi suporta bem o manejo."
+				}
+			]
+		},
+		"carinho": {
+			"titulo": "Acalmar",
+			"opcoes": [
+				{
+					"id": "voz_serena",
+					"rotulo": "Falar em tom sereno",
+					"progresso": 10,
+					"estresse": -2,
+					"curar_vinculo": 1,
+					"minigame": "ritmo_ecg",
+					"texto": "* Você fala com calma. Sincronize a respiração serena da Capi no ECG!"
+				},
+				{
+					"id": "ambiente_calmo",
+					"rotulo": "Reduzir luz e ruído da sala",
+					"progresso": 10,
+					"estresse": -2,
+					"padrao": "respeito_espaco",
+					"duracao": 8,
+					"texto": "* A sala fica silenciosa. Respeite o ritmo da Capi nas ondas azul e laranja!"
+				},
+				{
+					"id": "capim_fresco",
+					"rotulo": "Oferecer ramo de capim fresco",
+					"progresso": 5,
+					"estresse": -1,
+					"pista": "Temperatura elevada e apetite reduzido",
+					"padrao": "bolinhas_racao",
+					"duracao": 7,
+					"texto": "* Ela mordisca de leve e para — o apetite está mesmo reduzido pela dor."
+				}
+			]
+		},
+		"diagnostico": {
+			"titulo": "Diagnóstico",
+			"requer_pistas": 2,
+			"texto_sem_pistas": "* Colete pelo menos 2 pistas antes de confirmar o diagnóstico da Capi.",
+			"opcoes": [
+				{
+					"id": "ferida_carrapatos",
+					"rotulo": "Ferida infectada + infestação por carrapatos",
+					"correta": true,
+					"progresso": 20,
+					"estresse": 0,
+					"padrao": "caotico_espiral",
+					"duracao": 10,
+					"texto": "* Exato! Dois quadros associados: ferida infectada na pata e infestação por carrapatos.\n* Prontuário pronto para o tratamento final!"
+				},
+				{
+					"id": "so_trauma",
+					"rotulo": "Apenas trauma mecânico",
+					"correta": false,
+					"progresso": 0,
+					"estresse": 2,
+					"padrao": "dor_localizada",
+					"duracao": 10,
+					"texto": "* Isso ignora a febre e os carrapatos visíveis na pelagem."
+				},
+				{
+					"id": "infeccao_sistemica",
+					"rotulo": "Infecção sistêmica sem foco",
+					"correta": false,
+					"progresso": 0,
+					"estresse": 2,
+					"padrao": "calor_febre",
+					"duracao": 10,
+					"texto": "* Há focos bem definidos na pata e na pele. Revise o Prontuário [TAB]!"
+				}
+			]
+		},
+		"tratamento": {
+			"titulo": "Tratamento",
+			"requer_diagnostico": true,
+			"texto_sem_diagnostico": "* Confirme o diagnóstico antes de carimbar o plano terapêutico da Capi.",
+			"opcoes": [
+				{
+					"id": "completo_capi",
+					"rotulo": "Limpeza da ferida, antibiótico, antiparasitário e analgesia",
+					"correto": true,
+					"conclui_caso": true,
+					"progresso": 30,
+					"estresse": 0,
+					"minigame": "procedimento_final",
+					"texto": "* Limpeza cuidadosa da ferida, antibiótico, controle de carrapatos e analgesia.\n* Complete os 4 passos finais para carimbar a alta da Capi!"
+				},
+				{
+					"id": "so_ferida_capi",
+					"rotulo": "Tratar apenas a ferida (ignorar carrapatos)",
+					"correto": false,
+					"parcial": true,
+					"progresso": 30,
+					"estresse": 0,
+					"padrao": "ziguezague",
+					"duracao": 10,
+					"texto": "* A ferida foi limpa, mas sem o antiparasitário a coceira continua.\n* Alta com ressalvas."
+				},
+				{
+					"id": "so_antiparasitario",
+					"rotulo": "Apenas antiparasitário (ignorar a ferida)",
+					"correto": false,
+					"progresso": 0,
+					"estresse": 2,
+					"padrao": "calor_febre",
+					"duracao": 10,
+					"intensidade": 1.2,
+					"texto": "* A ferida infectada não pode ficar sem cuidado! A febre persiste."
+				}
+			]
+		}
+	},
+	"fim": {
+		"texto": "* Prontuário carimbado! Capi se espreguiça e o passarinho voa feliz pela sala.",
+		"texto_parcial": "* A Capi melhorou, mas precisará de retorno para completar o controle dos parasitas.",
+		"fala_tutor": "O campus inteiro respira aliviado. Parabéns, doutor(a)! — Dra. Helena",
+		"fala_tutor_parcial": "Ela já está bem melhor, doutor, mas vamos precisar acompanhar de perto."
+	}
+}

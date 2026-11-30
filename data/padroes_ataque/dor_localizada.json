@@ -1,0 +1,29 @@
+{
+	"id": "dor_localizada",
+	"nome": "Dor localizada",
+	"subtitulo": "Desvie das rajadas (AZUL = fique parado!)",
+	"significado": "Inflamação / abscesso na pata",
+	"efeito_caixa": "",
+	"efeito_shader": "dor",
+	"petiscos": true,
+	"duracao": 9.5,
+	"emissoes": [
+		{
+			"tipo": "foco_local",
+			"estilo": "arranhao",
+			"intervalo": 1.35,
+			"intervalo_variacao": 0.2,
+			"velocidade": 180.0,
+			"velocidade_variacao": 20.0,
+			"alvo": [0.55, 0.55],
+			"rajada": 4
+		},
+		{
+			"tipo": "onda_azul",
+			"intervalo": 3.4,
+			"intervalo_variacao": 0.3,
+			"velocidade": 170.0,
+			"lado": "alternar"
+		}
+	]
+}

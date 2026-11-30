@@ -1,0 +1,23 @@
+{
+	"id": "calor_febre",
+	"nome": "Zona de febre",
+	"subtitulo": "Fique dentro do círculo verde fresco!",
+	"significado": "Febre / infecção ativa (zona de conforto térmico)",
+	"efeito_caixa": "zona_termica",
+	"efeito_shader": "febre",
+	"petiscos": true,
+	"duracao": 10.0,
+	"emissoes": [
+		{
+			"tipo": "queda",
+			"estilo": "calor",
+			"intervalo": 1.15,
+			"intervalo_variacao": 0.25,
+			"velocidade": 145.0,
+			"velocidade_variacao": 20.0,
+			"posicao": [0.12, 0.88],
+			"oscilacao": 14.0,
+			"frequencia": 4.0
+		}
+	]
+}

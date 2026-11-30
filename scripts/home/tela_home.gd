@@ -7,8 +7,11 @@ extends Control
 ##
 ## Qualquer tecla ou clique durante a abertura acelera tudo ate o menu.
 
-# Caixa de confirmacao estilizada (fechar jogo).
+# Caixa de confirmacao estilizada (fechar jogo / novo jogo sobre save).
 const CAIXA_CONFIRMACAO: PackedScene = preload("res://scenes/componentes/caixa_confirmacao.tscn")
+const PAINEL_CREDITOS: PackedScene = preload("res://scenes/componentes/painel_creditos.tscn")
+const TEX_BOTAO_SECUNDARIO: Texture2D = preload("res://assets/home/ui/botao_normal.png")
+const TEX_BOTAO_SECUNDARIO_SEL: Texture2D = preload("res://assets/home/ui/botao_selecionado.png")
 
 # A abertura completa toca uma vez por execucao; ao voltar do jogo ela e rapida.
 static var _abertura_ja_vista := false
@@ -37,6 +40,8 @@ const COR_BOTAO_APAGADO := Color(1, 1, 1, 1)
 @onready var pet_tigre: Control = %PetTigre
 @onready var pet_fibonacci: Control = %PetFibonacci
 
+@onready var btn_continuar: TextureButton = %BtnContinuar
+@onready var btn_continuar_sub: Label = %BtnContinuarSub
 @onready var btn_jogar: TextureButton = %BtnJogar
 @onready var btn_configuracoes: TextureButton = %BtnConfiguracoes
 @onready var btn_fechar_jogo: TextureButton = %BtnFecharJogo
@@ -59,6 +64,10 @@ const COR_BOTAO_APAGADO := Color(1, 1, 1, 1)
 
 var audio: Node
 var _confirmacao_fechar: CaixaConfirmacao
+var _confirmacao_novo_jogo: CaixaConfirmacao
+var _painel_creditos: Control
+var _btn_creditos: Button
+var _tem_save := false
 var _ignorar_foco := false
 var _velocidade_abertura := 1.0
 var _abertura: Tween
@@ -75,11 +84,58 @@ var _tempo := 0.0
 func _ready() -> void:
 	audio = get_node("/root/GerenciadorAudio")
 	letras = [letra_v, letra_e1, letra_e2, letra_t]
-	_botoes = [btn_jogar, btn_configuracoes, btn_fechar_jogo]
+	_configurar_botoes_menu()
+	_criar_botao_creditos()
 	_conectar_sinais()
 	_preparar_estado_inicial()
 	_iniciar_ambiente()
 	_iniciar_abertura()
+
+
+func _configurar_botoes_menu() -> void:
+	GerenciadorProgresso.carregar()
+	_tem_save = GerenciadorProgresso.tem_save_em_andamento()
+
+	if _tem_save:
+		btn_continuar.visible = true
+		btn_continuar_sub.text = GerenciadorProgresso.resumo_save_curto()
+		_ajustar_botao(btn_jogar, 432.0, 68.0, "MODOS DE JOGO", 20, true)
+		_ajustar_botao(btn_configuracoes, 510.0, 68.0)
+		_ajustar_botao(btn_fechar_jogo, 588.0, 68.0)
+		_botoes = [btn_continuar, btn_jogar, btn_configuracoes, btn_fechar_jogo]
+	else:
+		btn_continuar.visible = false
+		_botoes = [btn_jogar, btn_configuracoes, btn_fechar_jogo]
+
+	for i in range(_botoes.size()):
+		var atual := _botoes[i]
+		var cima := _botoes[wrapi(i - 1, 0, _botoes.size())]
+		var baixo := _botoes[wrapi(i + 1, 0, _botoes.size())]
+		atual.focus_neighbor_top = atual.get_path_to(cima)
+		atual.focus_neighbor_bottom = atual.get_path_to(baixo)
+
+
+func _ajustar_botao(botao: TextureButton, topo: float, altura: float, texto := "",
+		tamanho_fonte := -1, usar_secundario := false) -> void:
+	botao.position.y = topo
+	botao.size.y = altura
+	if usar_secundario:
+		botao.texture_normal = TEX_BOTAO_SECUNDARIO
+		var sel := botao.get_child(0) as TextureRect
+		if sel != null:
+			sel.texture = TEX_BOTAO_SECUNDARIO_SEL
+			sel.size.y = altura
+	else:
+		var sel := botao.get_child(0) as Control
+		if sel != null:
+			sel.size.y = altura
+	var rotulo := botao.get_child(1) as Label
+	if rotulo != null:
+		rotulo.size.y = altura - 6.0
+		if texto != "":
+			rotulo.text = texto
+		if tamanho_fonte > 0:
+			rotulo.add_theme_font_size_override("font_size", tamanho_fonte)
 
 
 func _process(delta: float) -> void:
@@ -108,6 +164,7 @@ func _input(event: InputEvent) -> void:
 
 func _conectar_sinais() -> void:
 	ecg_intro.connect("batimento", _on_batimento_ecg)
+	btn_continuar.pressed.connect(_on_continuar)
 	btn_jogar.pressed.connect(_on_jogar)
 	btn_configuracoes.pressed.connect(_on_configuracoes)
 	btn_fechar_jogo.pressed.connect(_on_fechar_jogo)
@@ -230,6 +287,8 @@ func _iniciar_abertura() -> void:
 	_anim(alma, "modulate:a", 1.0, 0.6, 10.5)
 	_anim(dica, "modulate:a", 1.0, 0.8, 10.7)
 	_anim(versao, "modulate:a", 1.0, 0.8, 10.7)
+	if _btn_creditos != null:
+		_anim(_btn_creditos, "modulate:a", 1.0, 0.8, 10.7)
 	# Sons: piu do passarinho com a Capivara, sino e musica quando o ambulatorio surge
 	_som_em(0.4, &"piu")
 	_som_em(1.5, &"piu_piu")
@@ -284,7 +343,7 @@ func _abertura_concluida() -> void:
 		botao.focus_mode = Control.FOCUS_ALL
 
 	_ignorar_foco = true
-	btn_jogar.grab_focus()
+	_botoes[0].grab_focus()
 	_ignorar_foco = false
 
 
@@ -355,13 +414,21 @@ func _on_batimento_ecg() -> void:
 	audio.bip_ecg()
 
 
+func _on_continuar() -> void:
+	_transicao_para(GerenciadorCenas.continuar_jogo.bind(true))
+
+
 func _on_jogar() -> void:
+	_transicao_para(GerenciadorCenas.ir_para.bind("selecao_modo", true))
+
+
+func _transicao_para(destino: Callable) -> void:
 	audio.confirmar()
 	audio.parar_musica(0.8)   # a musica da Home acaba aqui; cada cena do jogo tem a sua
 	_menu_pronto = false
 	var t := create_tween()
 	t.tween_property(cortina, "color:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	t.tween_callback(GerenciadorCenas.iniciar_jogo.bind(true))
+	t.tween_callback(destino)
 
 
 func _on_configuracoes() -> void:
@@ -406,3 +473,33 @@ func _on_confirmar_fechar() -> void:
 	var gerenciador = get_node("/root/GerenciadorConfiguracoes")
 	gerenciador.salvar()
 	get_tree().quit()
+
+
+func _criar_botao_creditos() -> void:
+	_btn_creditos = Button.new()
+	_btn_creditos.text = "CRÉDITOS"
+	_btn_creditos.position = Vector2(1140, 686)
+	_btn_creditos.size = Vector2(124, 26)
+	_btn_creditos.focus_mode = Control.FOCUS_NONE
+	_btn_creditos.flat = true
+	_btn_creditos.modulate.a = 0.0
+	_btn_creditos.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_btn_creditos.add_theme_font_override("font", preload("res://assets/fontes/PressStart2P-Regular.ttf"))
+	_btn_creditos.add_theme_font_size_override("font_size", 10)
+	_btn_creditos.add_theme_color_override("font_color", Color(0.91, 0.85, 0.72, 0.9))
+	_btn_creditos.add_theme_color_override("font_hover_color", Color(0.949, 0.839, 0.459, 1.0))
+	_btn_creditos.pressed.connect(_on_creditos)
+	_btn_creditos.mouse_entered.connect(func() -> void:
+		if _menu_pronto:
+			audio.hover())
+	add_child(_btn_creditos)
+
+
+func _on_creditos() -> void:
+	if not _menu_pronto:
+		return
+	audio.clique()
+	if _painel_creditos == null:
+		_painel_creditos = PAINEL_CREDITOS.instantiate()
+		add_child(_painel_creditos)
+	_painel_creditos.call("abrir")

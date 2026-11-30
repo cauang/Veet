@@ -1,0 +1,16 @@
+{
+	"pistas": [
+		{ "id": "dor_abdominal", "caso": "fibonacci", "texto": "Dor à palpação abdominal" },
+		{ "id": "apetite_25", "caso": "fibonacci", "texto": "Apetite a 25% do normal" },
+		{ "id": "arbustos_bloco_t", "caso": "fibonacci", "texto": "Foi visto nos arbustos do Bloco T" },
+		{ "id": "ruidos_intestinais", "caso": "fibonacci", "texto": "Ruídos abdominais alterados à auscultação" },
+		{ "id": "inchaco_pata", "caso": "tigre", "texto": "Inchaço quente na pata dianteira" },
+		{ "id": "ferida_mordedura", "caso": "tigre", "texto": "Pequena ferida perfurante sob o pelo" },
+		{ "id": "febre_leve_tigre", "caso": "tigre", "texto": "Febre leve confirmada no termômetro" },
+		{ "id": "briga_estacionamento", "caso": "tigre", "texto": "Envolveu-se em briga no estacionamento" },
+		{ "id": "ferida_infectada_capi", "caso": "capi", "texto": "Ferida infectada na pata dianteira" },
+		{ "id": "carrapatos_visiveis", "caso": "capi", "texto": "Infestação visível por carrapatos" },
+		{ "id": "febre_capi", "caso": "capi", "texto": "Temperatura elevada e apetite reduzido" },
+		{ "id": "calma_mascara_dor", "caso": "capi", "texto": "Calma suspeita mascarando dor localizada" }
+	]
+}

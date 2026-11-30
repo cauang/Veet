@@ -9,7 +9,7 @@ signal vida_zerada()
 @onready var texto_tempo: Label = $TextoTempo
 @onready var texto_fase: Label = $TextoFase
 
-var vida_atual: int = 8
+var vida_atual: int = 10
 var vida_maxima: int = 10
 
 
@@ -51,6 +51,13 @@ func receber_dano(quantidade: int = 1) -> bool:
 		vida_zerada.emit()
 
 	return true
+
+
+# Recupera parte do Vinculo (ex.: acao de acolhimento bem-sucedida).
+func curar(quantidade: int = 1) -> void:
+	if vida_atual <= 0 or quantidade <= 0:
+		return
+	atualizar_vida(vida_atual + quantidade, vida_maxima)
 
 
 # Faz a barra piscar ao receber dano.
